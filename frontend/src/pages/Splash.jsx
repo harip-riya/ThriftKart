@@ -10,7 +10,7 @@ function Splash() {
     }, 2000);
   }, []);
 
-  return <img src="thriftkart_logo.png" alt="ThriftKart Logo" />;
+  return <img src="thriftkart.png" alt="ThriftKart Logo" />;
 }
 
 export default Splash;

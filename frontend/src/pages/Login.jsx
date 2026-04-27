@@ -33,7 +33,7 @@ return (
           <div className="text-center mb-8">
 
             <img
-              src="/thriftkart_logo.png"
+              src="/thriftkart.png"
               alt="ThriftKart"
               className="mx-auto mb-4 h-16"
             />

@@ -22,3 +22,8 @@ async def login(data: dict):
         "user_id": str(user["_id"]),
         "role": user["role"]
     }
+
+@router.post("/add-product")
+async def add_product(data: dict):
+    await db.products.insert_one(data)
+    return {"msg": "added"}

@@ -154,22 +154,53 @@ export default function Home() {
       </section>
 
       {/* CATEGORIES */}
-      <section className="max-w-7xl mx-auto px-6 py-10">
-        <h2 className={`text-xl font-bold mb-5 ${dk ? "text-white" : "text-gray-800"}`}>Browse by Category</h2>
-        <div className="flex gap-3 flex-wrap">
-          {["All", ...categories.map((c) => c.label)].map((cat) => (
+      <section className="max-w-7xl mx-auto px-6 py-12">
+        <div className="flex items-center justify-between mb-6">
+          <h2 className={`text-2xl font-bold ${dk ? "text-white" : "text-gray-900"}`}>Browse by Category</h2>
+          <div className="flex gap-2">
+            <button className={`w-8 h-8 rounded-full flex items-center justify-center transition ${dk ? "bg-gray-800 text-gray-400 hover:bg-gray-700 hover:text-white" : "bg-white text-gray-400 border border-gray-200 hover:bg-gray-50 hover:text-gray-600"}`}>←</button>
+            <button className={`w-8 h-8 rounded-full flex items-center justify-center transition ${dk ? "bg-gray-800 text-gray-400 hover:bg-gray-700 hover:text-white" : "bg-white text-gray-400 border border-gray-200 hover:bg-gray-50 hover:text-gray-600"}`}>→</button>
+          </div>
+        </div>
+        
+        <div className="flex gap-4 overflow-x-auto pb-6 scrollbar-hide snap-x">
+          <button
+            onClick={() => setActiveCategory("All")}
+            className={`shrink-0 w-32 h-36 rounded-[24px] flex flex-col items-center justify-center gap-3 transition-all duration-300 snap-center relative overflow-hidden group ${
+              activeCategory === "All"
+                ? "bg-gradient-to-br from-indigo-500 to-teal-400 text-white shadow-lg shadow-teal-500/30 scale-105 border-0"
+                : dk
+                ? "bg-gray-800/80 border border-gray-700 text-gray-300 hover:bg-gray-750 hover:border-teal-500/50 hover:shadow-[0_0_20px_rgba(20,184,166,0.15)]"
+                : "bg-white border border-gray-100 text-gray-600 hover:border-teal-400 hover:shadow-xl hover:shadow-teal-100/50"
+            }`}
+          >
+            {activeCategory === "All" && <div className="absolute inset-0 bg-white/20 mix-blend-overlay"></div>}
+            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center text-2xl transition-transform duration-300 group-hover:scale-110 ${activeCategory === "All" ? "bg-white/20 backdrop-blur-md" : dk ? "bg-gray-700/50" : "bg-gray-50"}`}>
+              🌌
+            </div>
+            <span className="font-semibold text-sm tracking-wide z-10">All</span>
+          </button>
+
+          {categories.map((c) => (
             <button
-              key={cat}
-              onClick={() => setActiveCategory(cat)}
-              className={`px-4 py-2 rounded-xl text-sm font-medium border transition ${
-                activeCategory === cat
-                  ? "bg-teal-500 text-white border-teal-500"
+              key={c.label}
+              onClick={() => setActiveCategory(c.label)}
+              className={`shrink-0 w-32 h-36 rounded-[24px] flex flex-col items-center justify-center gap-3 transition-all duration-300 snap-center relative overflow-hidden group ${
+                activeCategory === c.label
+                  ? "bg-gradient-to-br from-indigo-500 to-teal-400 text-white shadow-lg shadow-teal-500/30 scale-105 border-0"
                   : dk
-                  ? "bg-gray-800 text-gray-300 border-gray-700 hover:border-teal-400 hover:text-teal-400"
-                  : "bg-white text-gray-600 border-gray-200 hover:border-teal-400 hover:text-teal-600"
+                  ? "bg-gray-800/80 border border-gray-700 text-gray-300 hover:bg-gray-750 hover:border-teal-500/50 hover:shadow-[0_0_20px_rgba(20,184,166,0.15)]"
+                  : "bg-white border border-gray-100 text-gray-600 hover:border-teal-400 hover:shadow-xl hover:shadow-teal-100/50"
               }`}
             >
-              {categories.find((c) => c.label === cat)?.icon} {cat}
+              {activeCategory === c.label && <div className="absolute inset-0 bg-white/20 mix-blend-overlay"></div>}
+              {/* Background gradient on hover */}
+              <div className={`absolute inset-0 opacity-0 group-hover:opacity-10 transition-opacity duration-500 bg-gradient-to-t ${dk ? "from-teal-400" : "from-teal-600"} to-transparent`}></div>
+              
+              <div className={`w-14 h-14 rounded-2xl flex items-center justify-center text-3xl transition-transform duration-300 group-hover:scale-110 group-hover:-translate-y-1 ${activeCategory === c.label ? "bg-white/20 backdrop-blur-md" : dk ? "bg-gray-700/50" : "bg-gray-50"}`}>
+                {c.icon}
+              </div>
+              <span className="font-semibold text-sm tracking-wide z-10">{c.label}</span>
             </button>
           ))}
         </div>

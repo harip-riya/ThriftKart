@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { Toaster } from "react-hot-toast";
 import Splash from "./pages/Splash";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
@@ -20,9 +21,33 @@ import Offers from "./pages/Offers";
 
 function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Splash />} />
+    <>
+      <Toaster 
+        position="top-center" 
+        reverseOrder={false}
+        toastOptions={{
+          className: 'font-sans text-sm font-medium',
+          duration: 3000,
+          style: {
+            background: '#333',
+            color: '#fff',
+            borderRadius: '12px',
+          },
+          success: {
+            style: {
+              background: '#059669', // Emerald 600
+            },
+          },
+          error: {
+            style: {
+              background: '#e11d48', // Rose 600
+            },
+          },
+        }} 
+      />
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<Splash />} />
         <Route path="/home" element={<Home />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
@@ -42,6 +67,7 @@ function App() {
         <Route path="/admin" element={<Admin />} />
       </Routes>
     </BrowserRouter>
+    </>
   );
 }
 

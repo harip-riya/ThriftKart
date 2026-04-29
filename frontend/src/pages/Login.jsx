@@ -2,6 +2,7 @@ import { useState } from "react";
 import API from "../api/api";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { toast } from "react-hot-toast";
 
 function Login() {
   const [form, setForm] = useState({ email: "", password: "" });
@@ -15,20 +16,21 @@ function Login() {
     try {
       const res = await API.post("/login", form);
       if (res.data.error) {
-        setError("Invalid email or password. Please try again.");
+        setError(res.data.error);
         return;
       }
       login({ name: res.data.name || "User", email: form.email, role: res.data.role });
+      toast.success(`Welcome back, ${res.data.name || "User"}!`);
       if (res.data.role === "admin") navigate("/admin");
       else navigate("/home");
     } catch {
-      setError("Invalid email or password. Please try again.");
+      setError("An error occurred during login. Please try again.");
     }
   };
 
   return (
-    <div className="flex h-screen w-full font-sans">
-      <div className="flex flex-col justify-center items-center w-full md:w-1/2 bg-white px-8 md:px-16">
+    <div className="flex h-screen w-full font-sans bg-gray-50">
+      <div className="flex flex-col justify-center items-center w-full md:w-1/2 bg-white/80 backdrop-blur-xl px-8 md:px-16 relative z-10 shadow-2xl">
         <div className="w-full max-w-sm">
           <div className="flex items-center gap-2 mb-8">
             <img src="/thriftkart.png" alt="ThriftKart" className="h-10" />
@@ -49,10 +51,10 @@ function Login() {
           <div className="mb-4">
             <label className="block text-xs font-semibold text-gray-500 uppercase mb-1">Email / Phone</label>
             <input
-              type="email"
-              placeholder="name@example.com"
+              type="text"
+              placeholder="name@example.com or +91 9876543210"
               value={form.email}
-              className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 transition"
+              className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50/50 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 focus:bg-white transition-all shadow-sm"
               onChange={(e) => setForm({ ...form, email: e.target.value })}
             />
           </div>
@@ -64,7 +66,7 @@ function Login() {
                 type={showPassword ? "text" : "password"}
                 placeholder="••••••••"
                 value={form.password}
-                className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 transition pr-12"
+                className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50/50 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 focus:bg-white transition-all shadow-sm pr-12"
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
               />
               <button
@@ -85,7 +87,7 @@ function Login() {
 
           <button
             onClick={handleLogin}
-            className="w-full bg-teal-500 hover:bg-teal-600 text-white py-3 rounded-xl font-semibold text-sm transition shadow-md shadow-teal-100"
+            className="w-full bg-gradient-to-r from-teal-500 to-teal-400 hover:from-teal-400 hover:to-teal-300 text-white py-3.5 rounded-xl font-bold text-sm transition-all shadow-lg shadow-teal-200 transform hover:-translate-y-0.5"
           >
             Login
           </button>
@@ -129,8 +131,12 @@ function Login() {
         </div>
       </div>
 
-      <div className="hidden md:flex flex-col justify-center items-center w-1/2 bg-gradient-to-br from-teal-50 to-indigo-50 px-12">
-        <div className="text-center max-w-sm">
+      <div className="hidden md:flex flex-col justify-center items-center w-1/2 bg-gradient-to-br from-teal-50 via-white to-indigo-50 px-12 relative overflow-hidden">
+        {/* Background shapes for premium feel */}
+        <div className="absolute top-0 right-0 -translate-y-12 translate-x-12 w-96 h-96 bg-teal-100 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob"></div>
+        <div className="absolute bottom-0 left-0 translate-y-12 -translate-x-12 w-72 h-72 bg-indigo-100 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob animation-delay-2000"></div>
+
+        <div className="text-center max-w-sm relative z-10">
           <div className="mb-8 flex justify-center">
             <svg viewBox="0 0 320 280" className="w-72 h-auto" fill="none" xmlns="http://www.w3.org/2000/svg">
               <circle cx="160" cy="140" r="120" fill="#d1fae5" opacity="0.4"/>

@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import Navbar from "../components/Navbar";
 import { useAuth } from "../context/AuthContext";
 import API from "../api/api";
+import { toast } from "react-hot-toast";
 
 const mockReviews = [
   { id: 1, user: "Kiran P.", rating: 5, comment: "Great seller! Product exactly as described. Fast response.", date: "12 Jan 2025" },
@@ -125,12 +126,14 @@ export default function ProductDetail() {
 
   const [product, setProduct] = useState(null);
   const [similar, setSimilar] = useState([]);
-  const [addedToCart, setAddedToCart] = useState(false);
   const [reviews, setReviews] = useState(mockReviews);
-  const [newReview, setNewReview] = useState({ rating: 0, comment: "" });
+  const [newReview, setNewReview] = useState({ rating: 0, comment: "", image_url: "" });
   const [showReviewForm, setShowReviewForm] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [offerModal, setOfferModal] = useState(false);
   const [reportModal, setReportModal] = useState(false);
+  const [sellerStats, setSellerStats] = useState(null);
+  const [ratingLoading, setRatingLoading] = useState(false);
 
   useEffect(() => {
     const load = async () => {
@@ -140,20 +143,63 @@ export default function ProductDetail() {
         addRecentlyViewed(res.data);
         const simRes = await API.get("/products", { params: { category: res.data.category } });
         setSimilar(simRes.data.filter((p) => p.id !== id));
+        
+        // Fetch seller stats
+        if (res.data.seller_id) {
+          try {
+            const sRes = await API.get(`/users/${res.data.seller_id}`);
+            setSellerStats(sRes.data);
+          } catch (e) {
+            console.error("Could not fetch seller stats", e);
+          }
+        }
       } catch {}
     };
     load();
   }, [id]);
 
+  const handleRateSeller = async (type) => {
+    if (!user) { navigate("/login"); return; }
+    if (!sellerStats) return;
+    setRatingLoading(true);
+    try {
+      const res = await API.post(`/users/${sellerStats.id}/review`, {
+        rating_type: type,
+        reviewer_id: user.user_id || user.email // Fallback if no user_id
+      });
+      if (res.data.error) {
+        toast.error(res.data.error);
+      } else {
+        // Optimistically update
+        setSellerStats(prev => ({
+          ...prev,
+          trust_score: type === 'trusted' ? prev.trust_score + 1 : prev.trust_score,
+          untrusty_score: type === 'untrusty' ? prev.untrusty_score + 1 : prev.untrusty_score
+        }));
+        toast.success("Thanks for your feedback!");
+      }
+    } catch (e) {
+      toast.error("Failed to submit rating.");
+    } finally {
+      setRatingLoading(false);
+    }
+  };
+
   const handleAddToCart = () => {
     if (!user) { navigate("/login"); return; }
-    addToCart(product); setAddedToCart(true);
-    setTimeout(() => setAddedToCart(false), 2000);
+    addToCart(product); 
+    toast.success("Added to Cart!");
   };
 
   const handleWishlist = () => {
     if (!user) { navigate("/login"); return; }
-    isWishlisted(product.id) ? removeFromWishlist(product.id) : addToWishlist(product);
+    if (isWishlisted(product.id)) {
+      removeFromWishlist(product.id);
+      toast.success("Removed from Wishlist");
+    } else {
+      addToWishlist(product);
+      toast.success("Added to Wishlist!");
+    }
   };
 
   const handleBuyNow = () => {
@@ -164,13 +210,49 @@ export default function ProductDetail() {
   const handlePriceAlert = () => {
     if (!user) { navigate("/login"); return; }
     togglePriceAlert(product);
+    if (hasPriceAlert(product.id)) {
+      toast.success("Price alert disabled");
+    } else {
+      toast.success("Price alert enabled! We'll notify you if it drops.");
+    }
   };
 
   const submitReview = () => {
     if (!newReview.rating || !newReview.comment.trim()) return;
-    setReviews((prev) => [{ id: Date.now(), user: user?.name || "You", rating: newReview.rating, comment: newReview.comment, date: new Date().toLocaleDateString("en-IN") }, ...prev]);
-    setNewReview({ rating: 0, comment: "" });
+    setReviews((prev) => [{ 
+      id: Date.now(), 
+      user: user?.name || "You", 
+      rating: newReview.rating, 
+      comment: newReview.comment, 
+      date: new Date().toLocaleDateString("en-IN"),
+      image_url: newReview.image_url
+    }, ...prev]);
+    setNewReview({ rating: 0, comment: "", image_url: "" });
     setShowReviewForm(false);
+    toast.success("Product review submitted!");
+  };
+
+  const handleReviewImageUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    setUploadingImage(true);
+    const formData = new FormData();
+    formData.append("image", file);
+    try {
+      const res = await API.post("/upload", formData, {
+        headers: { "Content-Type": "multipart/form-data" }
+      });
+      if (res.data.image_url) {
+        setNewReview(prev => ({ ...prev, image_url: res.data.image_url }));
+        toast.success("Image uploaded successfully");
+      } else {
+        toast.error("Upload failed");
+      }
+    } catch {
+      toast.error("Error uploading image");
+    } finally {
+      setUploadingImage(false);
+    }
   };
 
   const avgRating = reviews.length ? (reviews.reduce((s, r) => s + r.rating, 0) / reviews.length).toFixed(1) : "—";
@@ -228,28 +310,80 @@ export default function ProductDetail() {
 
             <p className={`text-sm leading-relaxed mb-6 ${dk ? "text-gray-300" : "text-gray-600"}`}>{product.description}</p>
 
-            {/* Seller */}
-            <div className={`rounded-2xl p-4 border mb-6 ${dk ? "bg-gray-800 border-gray-700" : "bg-gray-50 border-gray-100"}`}>
-              <p className="text-xs text-gray-400 uppercase font-semibold mb-2">Seller</p>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-teal-100 flex items-center justify-center text-teal-600 font-bold">
-                    {product.seller?.[0] || "S"}
+            {/* Seller Section */}
+            <div className={`rounded-2xl p-5 mb-6 relative overflow-hidden backdrop-blur-md border border-white/20 shadow-xl ${dk ? "bg-gray-800/80 shadow-black/40" : "bg-gradient-to-br from-white/90 to-gray-50/90 shadow-gray-200/50"}`}>
+              {/* Decorative gradient orb */}
+              <div className="absolute top-0 right-0 -mr-8 -mt-8 w-32 h-32 bg-teal-400 rounded-full mix-blend-multiply filter blur-3xl opacity-20"></div>
+              
+              <div className="flex items-center justify-between mb-4 relative z-10">
+                <p className="text-xs text-gray-400 uppercase font-bold tracking-wider">About the Seller</p>
+                <button onClick={() => navigate("/profile")} className="text-indigo-500 font-medium text-xs hover:text-indigo-600 transition">View Profile →</button>
+              </div>
+
+              <div className="flex items-center gap-4 mb-4 relative z-10">
+                <div className="w-14 h-14 rounded-full bg-gradient-to-tr from-teal-400 to-indigo-500 flex items-center justify-center text-white font-bold text-xl shadow-md border-2 border-white">
+                  {product.seller?.[0] || "S"}
+                </div>
+                <div className="flex-1">
+                  <div className="flex items-center gap-2">
+                    <p className={`font-bold text-lg ${dk ? "text-white" : "text-gray-900"}`}>{product.seller}</p>
+                    {sellerStats && sellerStats.trust_score >= 3 && sellerStats.untrusty_score < 2 && (
+                      <span className="bg-blue-100 text-blue-600 text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
+                        <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd"></path></svg>
+                        Verified
+                      </span>
+                    )}
                   </div>
-                  <div>
-                    <p className={`font-semibold text-sm ${dk ? "text-white" : "text-gray-800"}`}>{product.seller}</p>
-                    <p className="text-xs text-gray-400">⭐ {product.sellerRating} · Usually replies in 1hr</p>
+                  
+                  {sellerStats ? (
+                    <div className="flex items-center gap-3 mt-1">
+                      <span className="text-xs font-medium text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">
+                        👍 {sellerStats.trust_score} Trusted
+                      </span>
+                      {sellerStats.untrusty_score > 0 && (
+                        <span className="text-xs font-medium text-rose-600 bg-rose-50 px-2 py-0.5 rounded border border-rose-100">
+                          👎 {sellerStats.untrusty_score} Untrusty
+                        </span>
+                      )}
+                      {sellerStats.is_banned && (
+                        <span className="text-xs font-bold text-red-600 bg-red-100 px-2 py-0.5 rounded uppercase">Banned</span>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-gray-400 mt-1">⭐ {product.sellerRating} · Loading trust stats...</p>
+                  )}
+                </div>
+              </div>
+
+              {/* Rate Seller Widget */}
+              {user && user.user_id !== product.seller_id && (
+                <div className="mt-4 pt-4 border-t border-gray-100/50 relative z-10">
+                  <p className={`text-xs font-semibold mb-2 ${dk ? "text-gray-300" : "text-gray-600"}`}>Rate your experience with this seller:</p>
+                  <div className="flex gap-2">
+                    <button 
+                      onClick={() => handleRateSeller('trusted')}
+                      disabled={ratingLoading}
+                      className="flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition disabled:opacity-50"
+                    >
+                      👍 Trustworthy
+                    </button>
+                    <button 
+                      onClick={() => handleRateSeller('untrusty')}
+                      disabled={ratingLoading}
+                      className="flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition disabled:opacity-50"
+                    >
+                      👎 Spam / Untrusty
+                    </button>
                   </div>
                 </div>
-                <button onClick={() => navigate("/profile")} className="text-teal-500 text-xs hover:underline">View Profile</button>
-              </div>
+              )}
             </div>
 
             {/* Actions */}
             <div className="space-y-3">
               <div className="flex gap-3">
                 <button onClick={handleAddToCart} className="flex-1 bg-teal-500 hover:bg-teal-400 text-white py-3 rounded-xl font-semibold text-sm transition shadow-md shadow-teal-100">
-                  {addedToCart ? "✓ Added to Cart" : "🛒 Add to Cart"}
+                  🛒 Add to Cart
                 </button>
                 <button onClick={handleWishlist} className={`px-4 py-3 rounded-xl border transition text-lg ${isWishlisted(product.id) ? "border-red-300 text-red-500 bg-red-50" : dk ? "border-gray-600 text-gray-400 hover:border-red-400" : "border-gray-200 text-gray-400 hover:border-red-300 hover:text-red-400"}`}>
                   {isWishlisted(product.id) ? "♥" : "♡"}
@@ -322,7 +456,25 @@ export default function ProductDetail() {
               <textarea rows={3} placeholder="Share your experience..."
                 value={newReview.comment} onChange={(e) => setNewReview({ ...newReview, comment: e.target.value })}
                 className={`w-full mt-3 px-4 py-3 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 transition resize-none ${dk ? "bg-gray-700 border-gray-600 text-white" : "border-gray-200"}`} />
-              <button onClick={submitReview} className="mt-3 bg-teal-500 hover:bg-teal-400 text-white px-6 py-2.5 rounded-xl text-sm font-semibold transition">Submit Review</button>
+              
+              {/* Image Upload for Review */}
+              <div className="mt-3">
+                {newReview.image_url ? (
+                  <div className="relative inline-block">
+                    <img src={`http://127.0.0.1:8000${newReview.image_url}`} alt="Review attachment" className="h-20 w-20 object-cover rounded-xl border border-gray-200 shadow-sm" />
+                    <button onClick={() => setNewReview({...newReview, image_url: ""})} className="absolute -top-2 -right-2 bg-red-500 text-white w-5 h-5 rounded-full text-xs flex items-center justify-center hover:bg-red-600 transition">✕</button>
+                  </div>
+                ) : (
+                  <div>
+                    <label className={`cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-xl border text-sm font-medium transition ${dk ? "border-gray-600 text-gray-300 hover:bg-gray-700" : "border-gray-200 text-gray-600 hover:bg-gray-50"}`}>
+                      <span>{uploadingImage ? "Uploading..." : "📷 Attach Image"}</span>
+                      <input type="file" accept="image/*" onChange={handleReviewImageUpload} className="hidden" disabled={uploadingImage} />
+                    </label>
+                  </div>
+                )}
+              </div>
+
+              <button onClick={submitReview} className="mt-4 w-full bg-teal-500 hover:bg-teal-400 text-white px-6 py-3 rounded-xl text-sm font-semibold transition shadow-md shadow-teal-100">Submit Review</button>
             </motion.div>
           )}
 
@@ -338,7 +490,10 @@ export default function ProductDetail() {
                   <span className="text-xs text-gray-400">{review.date}</span>
                 </div>
                 <StarRating value={review.rating} />
-                <p className={`text-sm mt-2 ${dk ? "text-gray-300" : "text-gray-600"}`}>{review.comment}</p>
+                <p className={`text-sm mt-3 ${dk ? "text-gray-300" : "text-gray-600"}`}>{review.comment}</p>
+                {review.image_url && (
+                  <img src={`http://127.0.0.1:8000${review.image_url}`} alt="Review attachment" className="mt-3 h-24 w-24 object-cover rounded-xl border border-gray-200" />
+                )}
               </motion.div>
             ))}
           </div>

@@ -1,114 +1,232 @@
 import { useState } from "react";
 import API from "../api/api";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
 function Signup() {
-  const [form, setForm] = useState({});
+  const [form, setForm] = useState({ name: "", email: "", password: "", confirm: "", role: "buyer" });
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [error, setError] = useState("");
   const navigate = useNavigate();
+  const { login } = useAuth();
 
   const handleSignup = async () => {
-    await API.post("/signup", form);
-    alert("User created!");
-    navigate("/login");
+    setError("");
+    if (!form.name || !form.email || !form.password || !form.confirm) {
+      setError("Please fill in all fields.");
+      return;
+    }
+    if (form.password !== form.confirm) {
+      setError("Passwords do not match. Please try again.");
+      return;
+    }
+    if (form.password.length < 6) {
+      setError("Password must be at least 6 characters.");
+      return;
+    }
+    try {
+      await API.post("/signup", { name: form.name, email: form.email, password: form.password, role: form.role });
+      login({ name: form.name, email: form.email, role: form.role });
+      if (form.role === "seller") navigate("/sell");
+      else navigate("/home");
+    } catch {
+      setError("Signup failed. Please try again.");
+    }
   };
 
   return (
-    <div className="flex h-screen w-full items-center justify-center bg-[#f8faf9]">
-
-      <div className="w-full max-w-md">
-
-        {/* CARD */}
-        <div className="bg-white p-10 rounded-3xl shadow-lg">
-
-          {/* HEADER */}
-          <div className="text-center mb-8">
-
-            <img
-              src="/thriftkart.png"
-              alt="ThriftKart"
-              className="mx-auto mb-4 h-16"
-            />
-
-            <h2 className="text-2xl font-bold text-gray-800">
-              Create Account
-            </h2>
-
-            <p className="text-gray-500 text-sm mt-2">
-              Join ThriftKart and start your journey
-            </p>
+    <div className="flex h-screen w-full font-sans">
+      {/* LEFT — Form */}
+      <div className="flex flex-col justify-center items-center w-full md:w-1/2 bg-white px-8 md:px-16 overflow-y-auto">
+        <div className="w-full max-w-sm py-8">
+          {/* Logo */}
+          <div className="flex items-center gap-2 mb-8">
+            <img src="/thriftkart.png" alt="ThriftKart" className="h-10" />
+            <span className="text-xl font-bold text-gray-800">ThriftKart</span>
           </div>
 
-          {/* FORM */}
-          <div className="space-y-5">
+          <h1 className="text-3xl font-bold text-gray-900 mb-1">Create account</h1>
+          <p className="text-gray-500 text-sm mb-6">
+            Join thousands buying &amp; selling electronics on ThriftKart.
+          </p>
 
-            {/* NAME */}
-            <div>
-              <label className="text-xs font-semibold text-gray-500 uppercase">
-                Full Name
-              </label>
-
-              <input
-                type="text"
-                placeholder="Your name"
-                className="w-full mt-2 p-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-green-500"
-                onChange={(e) =>
-                  setForm({ ...form, name: e.target.value })
-                }
-              />
+          {/* Role Selection */}
+          <div className="mb-6">
+            <label className="block text-xs font-semibold text-gray-500 uppercase mb-2">I want to</label>
+            <div className="flex gap-3">
+              {["buyer", "seller"].map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  onClick={() => setForm({ ...form, role: r })}
+                  className={`flex-1 py-2.5 rounded-xl border text-sm font-semibold transition capitalize ${
+                    form.role === r
+                      ? "bg-indigo-600 text-white border-indigo-600"
+                      : "bg-white text-gray-500 border-gray-200 hover:border-indigo-400"
+                  }`}
+                >
+                  {r === "buyer" ? "🛍️ Buy" : "💰 Sell"}
+                </button>
+              ))}
             </div>
+          </div>
 
-            {/* EMAIL */}
-            <div>
-              <label className="text-xs font-semibold text-gray-500 uppercase">
-                Email Address
-              </label>
-
-              <input
-                type="email"
-                placeholder="name@example.com"
-                className="w-full mt-2 p-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-green-500"
-                onChange={(e) =>
-                  setForm({ ...form, email: e.target.value })
-                }
-              />
+          {/* Error */}
+          {error && (
+            <div className="mb-4 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-600 text-sm">
+              {error}
             </div>
+          )}
 
-            {/* PASSWORD */}
-            <div>
-              <label className="text-xs font-semibold text-gray-500 uppercase">
-                Password
-              </label>
+          {/* Name */}
+          <div className="mb-4">
+            <label className="block text-xs font-semibold text-gray-500 uppercase mb-1">
+              Full Name
+            </label>
+            <input
+              type="text"
+              placeholder="John Doe"
+              value={form.name}
+              className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 transition"
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+            />
+          </div>
 
+          {/* Email */}
+          <div className="mb-4">
+            <label className="block text-xs font-semibold text-gray-500 uppercase mb-1">
+              Email Address
+            </label>
+            <input
+              type="email"
+              placeholder="name@example.com"
+              value={form.email}
+              className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 transition"
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+            />
+          </div>
+
+          {/* Password */}
+          <div className="mb-4">
+            <label className="block text-xs font-semibold text-gray-500 uppercase mb-1">
+              Password
+            </label>
+            <div className="relative">
               <input
-                type="password"
-                placeholder="••••••••"
-                className="w-full mt-2 p-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-green-500"
-                onChange={(e) =>
-                  setForm({ ...form, password: e.target.value })
-                }
+                type={showPassword ? "text" : "password"}
+                placeholder="Min. 6 characters"
+                value={form.password}
+                className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 transition pr-12"
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs"
+              >
+                {showPassword ? "Hide" : "Show"}
+              </button>
             </div>
+          </div>
 
-            {/* BUTTON */}
-            <button
-              onClick={handleSignup}
-              className="w-full bg-green-600 text-white py-3 rounded-xl font-semibold hover:bg-green-700 transition"
+          {/* Confirm Password */}
+          <div className="mb-6">
+            <label className="block text-xs font-semibold text-gray-500 uppercase mb-1">
+              Confirm Password
+            </label>
+            <div className="relative">
+              <input
+                type={showConfirm ? "text" : "password"}
+                placeholder="Re-enter password"
+                value={form.confirm}
+                className={`w-full px-4 py-3 rounded-xl border text-sm focus:outline-none focus:ring-2 transition pr-12 ${
+                  form.confirm && form.password !== form.confirm
+                    ? "border-red-300 focus:ring-red-300"
+                    : "border-gray-200 focus:ring-indigo-400"
+                }`}
+                onChange={(e) => setForm({ ...form, confirm: e.target.value })}
+              />
+              <button
+                type="button"
+                onClick={() => setShowConfirm(!showConfirm)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs"
+              >
+                {showConfirm ? "Hide" : "Show"}
+              </button>
+            </div>
+            {form.confirm && form.password !== form.confirm && (
+              <p className="text-xs text-red-500 mt-1">Passwords do not match</p>
+            )}
+          </div>
+
+          {/* Signup Button */}
+          <button
+            onClick={handleSignup}
+            className="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-3 rounded-xl font-semibold text-sm transition shadow-md shadow-indigo-100"
+          >
+            Create Account
+          </button>
+
+          {/* Login Link */}
+          <p className="text-center text-sm text-gray-500 mt-6">
+            Already have an account?{" "}
+            <span
+              onClick={() => navigate("/login")}
+              className="text-indigo-600 font-semibold cursor-pointer hover:underline"
             >
-              Sign Up
-            </button>
+              Login
+            </span>
+          </p>
+        </div>
+      </div>
 
+      {/* RIGHT — Visual */}
+      <div className="hidden md:flex flex-col justify-center items-center w-1/2 bg-gradient-to-br from-indigo-50 to-slate-100 px-12">
+        <div className="text-center max-w-sm">
+          {/* Illustration */}
+          <div className="mb-8 flex justify-center">
+            <svg viewBox="0 0 320 280" className="w-72 h-auto" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="160" cy="140" r="120" fill="#e0e7ff" opacity="0.5"/>
+              {/* Box / package */}
+              <rect x="90" y="130" width="140" height="100" rx="8" fill="#ffffff" stroke="#6366f1" strokeWidth="2"/>
+              <rect x="90" y="130" width="140" height="30" rx="8" fill="#6366f1"/>
+              <line x1="160" y1="130" x2="160" y2="230" stroke="#6366f1" strokeWidth="2"/>
+              <line x1="90" y1="160" x2="230" y2="160" stroke="#6366f1" strokeWidth="2"/>
+              {/* Ribbon */}
+              <path d="M140 130 Q160 115 180 130" stroke="#a5b4fc" strokeWidth="3" fill="none"/>
+              {/* Phone inside */}
+              <rect x="130" y="168" width="30" height="50" rx="5" fill="#eef2ff" stroke="#6366f1" strokeWidth="1.5"/>
+              <rect x="134" y="173" width="22" height="36" rx="2" fill="#e0e7ff"/>
+              {/* Laptop beside */}
+              <rect x="170" y="175" width="45" height="30" rx="4" fill="#eef2ff" stroke="#6366f1" strokeWidth="1.5"/>
+              <rect x="165" y="205" width="55" height="5" rx="2" fill="#a5b4fc"/>
+              {/* Stars */}
+              <circle cx="80" cy="120" r="5" fill="#fbbf24"/>
+              <circle cx="250" cy="115" r="4" fill="#34d399" opacity="0.8"/>
+              <circle cx="240" cy="200" r="3" fill="#fbbf24" opacity="0.6"/>
+              <circle cx="75" cy="190" r="3" fill="#10b981" opacity="0.5"/>
+            </svg>
+          </div>
+
+          <h2 className="text-2xl font-bold text-gray-800 mb-3">
+            Start Selling Today
+          </h2>
+          <p className="text-gray-500 text-sm leading-relaxed">
+            List your old gadgets in minutes and reach thousands of buyers. Safe, simple, and completely free to join.
+          </p>
+
+          {/* Features */}
+          <div className="mt-8 space-y-3 text-left">
+            {[
+              "✅  Free to list your electronics",
+              "🔒  Secure &amp; verified transactions",
+              "📦  Sell phones, laptops, tablets &amp; more",
+            ].map((item, i) => (
+              <p key={i} className="text-sm text-gray-600" dangerouslySetInnerHTML={{ __html: item }} />
+            ))}
           </div>
         </div>
-
-        {/* LOGIN LINK */}
-        <p
-          className="text-center mt-6 text-gray-500 cursor-pointer"
-          onClick={() => navigate("/login")}
-        >
-          Already have an account?{" "}
-          <span className="text-green-600 font-semibold">Login</span>
-        </p>
-
       </div>
     </div>
   );

@@ -4,20 +4,42 @@ import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import Home from "./pages/Home";
 import Admin from "./pages/Admin";
-import Buy from "./pages/Buy";
 import Sell from "./pages/Sell";
+import ProductDetail from "./pages/ProductDetail";
+import Profile from "./pages/Profile";
+import Chat from "./pages/Chat";
+import Settings from "./pages/Settings";
+import Help from "./pages/Help";
+import Cart from "./pages/Cart";
+import Checkout from "./pages/Checkout";
+import Payment from "./pages/Payment";
+import Wishlist from "./pages/Wishlist";
+import Orders from "./pages/Orders";
+import MyListings from "./pages/MyListings";
+import Offers from "./pages/Offers";
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Splash />} />
+        <Route path="/home" element={<Home />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
-        <Route path="/home" element={<Home />} />
-        <Route path="/admin" element={<Admin />} />
-        <Route path="/buy" element={<Buy />} />
         <Route path="/sell" element={<Sell />} />
+        <Route path="/product/:id" element={<ProductDetail />} />
+        <Route path="/profile" element={<Profile />} />
+        <Route path="/chat" element={<Chat />} />
+        <Route path="/settings" element={<Settings />} />
+        <Route path="/help" element={<Help />} />
+        <Route path="/cart" element={<Cart />} />
+        <Route path="/checkout" element={<Checkout />} />
+        <Route path="/payment" element={<Payment />} />
+        <Route path="/wishlist" element={<Wishlist />} />
+        <Route path="/orders" element={<Orders />} />
+        <Route path="/my-listings" element={<MyListings />} />
+        <Route path="/offers" element={<Offers />} />
+        <Route path="/admin" element={<Admin />} />
       </Routes>
     </BrowserRouter>
   );

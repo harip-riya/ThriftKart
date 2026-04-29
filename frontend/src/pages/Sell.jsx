@@ -1,111 +1,189 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
+import Navbar from "../components/Navbar";
+import { useAuth } from "../context/AuthContext";
 import API from "../api/api";
 
-function Sell() {
-  const [form, setForm] = useState({
-    title: "",
-    description: "",
-    price: "",
-    condition: "",
-    category: "",
-    image: ""
-  });
+const categories = ["Phones", "Laptops", "Tablets", "Cameras", "Audio", "Gaming", "Accessories", "TVs"];
 
-  const handleSubmit = async () => {
-    try {
-      const productData = {
-        ...form,
-        price: Number(form.price),   // convert to number
-        seller_id: "demo_user",      // temporary (later from login)
-        status: "available"
-      };
+export default function Sell() {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const [form, setForm] = useState({ title: "", description: "", price: "", category: "", location: "", condition: "" });
+  const [image, setImage] = useState(null);
+  const [preview, setPreview] = useState(null);
+  const [submitted, setSubmitted] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-      await API.post("/add-product", productData);
+  useEffect(() => {
+    if (!user) navigate("/login");
+  }, [user]);
 
-      alert("Product added successfully!");
-
-    } catch (err) {
-      console.log(err);
-      alert("Error adding product");
-    }
+  const handleImageChange = (e) => {
+    const file = e.target.files[0];
+    if (file) { setImage(file); setPreview(URL.createObjectURL(file)); }
   };
 
-  return (
-    <div className="min-h-screen bg-[#f8faf9] flex justify-center items-center">
+  const handleSubmit = async () => {
+    if (!form.title || !form.price || !form.category) return;
+    setLoading(true);
+    try {
+      const formData = new FormData();
+      formData.append("title", form.title);
+      formData.append("description", form.description);
+      formData.append("price", form.price);
+      formData.append("category", form.category);
+      formData.append("condition", form.condition);
+      formData.append("location", form.location);
+      formData.append("seller", user.name);
+      formData.append("seller_id", user.email);
+      if (image) formData.append("image", image);
+      await API.post("/products", formData, { headers: { "Content-Type": "multipart/form-data" } });
+      setSubmitted(true);
+    } catch {
+      alert("Failed to post listing. Please try again.");
+    }
+    setLoading(false);
+  };
 
-      <div className="bg-white p-8 rounded-2xl shadow-md w-full max-w-md">
-
-        <h2 className="text-2xl font-bold mb-6 text-center text-gray-800">
-          Sell Your Gadget
-        </h2>
-
-        <div className="space-y-4">
-
-          {/* TITLE */}
-          <input
-            placeholder="Gadget Name (e.g., iPhone 12)"
-            className="w-full p-3 border rounded-lg"
-            onChange={e => setForm({...form, title: e.target.value})}
-          />
-
-          {/* DESCRIPTION */}
-          <textarea
-            placeholder="Description"
-            className="w-full p-3 border rounded-lg"
-            onChange={e => setForm({...form, description: e.target.value})}
-          />
-
-          {/* PRICE */}
-          <input
-            type="number"
-            placeholder="Price"
-            className="w-full p-3 border rounded-lg"
-            onChange={e => setForm({...form, price: e.target.value})}
-          />
-
-          {/* CONDITION */}
-          <select
-            className="w-full p-3 border rounded-lg"
-            onChange={e => setForm({...form, condition: e.target.value})}
-          >
-            <option value="">Select Condition</option>
-            <option value="New">New</option>
-            <option value="Like-new">Like-new</option>
-            <option value="Used">Used</option>
-          </select>
-
-          {/* CATEGORY */}
-          <select
-            className="w-full p-3 border rounded-lg"
-            onChange={e => setForm({...form, category: e.target.value})}
-          >
-            <option value="">Select Category</option>
-            <option value="Mobile">Mobile</option>
-            <option value="Laptop">Laptop</option>
-            <option value="Headphones">Headphones</option>
-            <option value="Accessories">Accessories</option>
-          </select>
-
-          {/* IMAGE */}
-          <input
-            placeholder="Image URL"
-            className="w-full p-3 border rounded-lg"
-            onChange={e => setForm({...form, image: e.target.value})}
-          />
-
-          {/* SUBMIT */}
-          <button
-            onClick={handleSubmit}
-            className="w-full bg-green-600 text-white py-3 rounded-lg hover:bg-green-700 transition"
-          >
-            Add Product
+  if (submitted) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center font-sans">
+        <motion.div
+          className="text-center"
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+        >
+          <div className="text-6xl mb-4">🎉</div>
+          <h2 className="text-2xl font-bold text-gray-800 mb-2">Listing Posted!</h2>
+          <p className="text-gray-500 mb-6">Your product is now live on ThriftKart.</p>
+          <button onClick={() => navigate("/home")} className="bg-teal-500 text-white px-6 py-3 rounded-xl font-semibold hover:bg-teal-400 transition">
+            Back to Home
           </button>
+        </motion.div>
+      </div>
+    );
+  }
 
-        </div>
+  return (
+    <div className="min-h-screen bg-gray-50 font-sans">
+      {/* Navbar */}
+      <Navbar showBack />
 
+      <div className="max-w-2xl mx-auto px-6 pt-24 pb-16">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+          <h1 className="text-2xl font-bold text-gray-900 mb-1">List a Product</h1>
+          <p className="text-gray-500 text-sm mb-8">Fill in the details to post your listing.</p>
+
+          {/* Welcome banner for new sellers */}
+          {user?.role === "seller" && (
+            <div className="bg-teal-50 border border-teal-200 rounded-2xl px-5 py-4 mb-6 flex items-start gap-3">
+              <span className="text-2xl">🎉</span>
+              <div>
+                <p className="font-semibold text-teal-800 text-sm">Welcome to ThriftKart, {user.name}!</p>
+                <p className="text-teal-600 text-xs mt-0.5">You're all set as a seller. Post your first listing below and start selling!</p>
+              </div>
+            </div>
+          )}
+
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-5">
+            {/* Image Upload */}
+            <div>
+              <label className="block text-xs font-semibold text-gray-500 uppercase mb-2">Photos</label>
+              <label className="border-2 border-dashed border-gray-200 rounded-xl h-40 flex flex-col items-center justify-center text-gray-400 hover:border-teal-400 transition cursor-pointer overflow-hidden">
+                {preview ? (
+                  <img src={preview} alt="preview" className="w-full h-full object-cover" />
+                ) : (
+                  <>
+                    <span className="text-3xl mb-2">📷</span>
+                    <span className="text-sm">Click to upload image</span>
+                    <span className="text-xs text-gray-300 mt-1">JPG, PNG supported</span>
+                  </>
+                )}
+                <input type="file" accept="image/*" className="hidden" onChange={handleImageChange} />
+              </label>
+            </div>
+
+            {/* Title */}
+            <div>
+              <label className="block text-xs font-semibold text-gray-500 uppercase mb-1">Title</label>
+              <input
+                placeholder="e.g. iPhone 13 Pro 256GB"
+                className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 transition"
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
+              />
+            </div>
+
+            {/* Description */}
+            <div>
+              <label className="block text-xs font-semibold text-gray-500 uppercase mb-1">Description</label>
+              <textarea
+                rows={3}
+                placeholder="Describe the condition, accessories included, reason for selling..."
+                className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 transition resize-none"
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
+              />
+            </div>
+
+            {/* Price + Condition */}
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-gray-500 uppercase mb-1">Price (₹)</label>
+                <input
+                  placeholder="e.g. 25000"
+                  type="number"
+                  className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 transition"
+                  onChange={(e) => setForm({ ...form, price: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-500 uppercase mb-1">Condition</label>
+                <select
+                  className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 transition bg-white"
+                  onChange={(e) => setForm({ ...form, condition: e.target.value })}
+                >
+                  <option value="">Select</option>
+                  <option>Like New</option>
+                  <option>Good</option>
+                  <option>Fair</option>
+                  <option>Poor</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Category + Location */}
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-gray-500 uppercase mb-1">Category</label>
+                <select
+                  className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 transition bg-white"
+                  onChange={(e) => setForm({ ...form, category: e.target.value })}
+                >
+                  <option value="">Select</option>
+                  {categories.map((c) => <option key={c}>{c}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-500 uppercase mb-1">Location</label>
+                <input
+                  placeholder="e.g. Mumbai"
+                  className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 transition"
+                  onChange={(e) => setForm({ ...form, location: e.target.value })}
+                />
+              </div>
+            </div>
+
+            <button
+              onClick={handleSubmit}
+              disabled={loading}
+              className="w-full bg-teal-500 hover:bg-teal-400 disabled:opacity-60 text-white py-3 rounded-xl font-semibold text-sm transition shadow-md shadow-teal-100"
+            >
+              {loading ? "Posting..." : "Post Listing"}
+            </button>
+          </div>
+        </motion.div>
       </div>
     </div>
   );
 }
-
-export default Sell;

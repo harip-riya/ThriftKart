@@ -1,4 +1,5 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useState, useEffect } from "react";
+import API from "../api/api";
 
 const AuthContext = createContext();
 
@@ -9,16 +10,48 @@ export function AuthProvider({ children }) {
   const [orders, setOrders] = useState([]);
   const [recentlyViewed, setRecentlyViewed] = useState([]);
   const [priceAlerts, setPriceAlerts] = useState([]);
-  const [offers, setOffers] = useState([]); // { productId, amount, status, buyerName }
+  const [offers, setOffers] = useState([]);
   const [darkMode, setDarkMode] = useState(false);
 
-  const login = (userData) => setUser(userData);
-  const logout = () => { setUser(null); setCart([]); setWishlist([]); };
+  // Restore user from localStorage on refresh
+  useEffect(() => {
+    const savedUser = localStorage.getItem("thriftkart_user");
+    if (savedUser) setUser(JSON.parse(savedUser));
+  }, []);
+
+  // Fetch cart from DB whenever user changes
+  useEffect(() => {
+    if (user) {
+      API.get(`/cart/${user.email}`).then((res) => setCart(res.data));
+    }
+  }, [user]);
+
+  const login = async (userData) => {
+    setUser(userData);
+    localStorage.setItem("thriftkart_user", JSON.stringify(userData));
+  };
+
+  const logout = () => {
+    setUser(null);
+    setCart([]);
+    setWishlist([]);
+    localStorage.removeItem("thriftkart_user");
+  };
+
   const toggleDarkMode = () => setDarkMode((prev) => !prev);
 
-  const addToCart = (product) =>
+  const addToCart = async (product) => {
+    if (!user) return;
+    await API.post(`/cart/${user.email}`, product);
     setCart((prev) => prev.find((i) => i.id === product.id) ? prev : [...prev, product]);
-  const removeFromCart = (id) => setCart((prev) => prev.filter((i) => i.id !== id));
+  };
+
+  const removeFromCart = async (id) => {
+    if (!user) return;
+    await API.delete(`/cart/${user.email}/${id}`);
+    setCart((prev) => prev.filter((i) => i.id !== id));
+  };
+
   const moveToWishlist = (id) => {
     const item = cart.find((i) => i.id === id);
     if (item) { removeFromCart(id); addToWishlist(item); }
@@ -56,6 +89,7 @@ export function AuthProvider({ children }) {
       date: new Date().toLocaleDateString("en-IN"),
     }]);
   };
+
   const respondOffer = (offerId, status) => {
     setOffers((prev) => prev.map((o) => o.id === offerId ? { ...o, status } : o));
   };

@@ -5,7 +5,7 @@ import { useAuth } from "../context/AuthContext";
 import { toast } from "react-hot-toast";
 
 function Signup() {
-  const [form, setForm] = useState({ name: "", email: "", phone: "", password: "", confirm: "", role: "buyer" });
+  const [form, setForm] = useState({ name: "", email: "", phone: "", password: "", confirm: "", role: "user" });
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [error, setError] = useState("");
@@ -34,8 +34,7 @@ function Signup() {
       }
       login({ name: form.name, email: form.email, phone: form.phone, role: form.role });
       toast.success("Account created successfully!");
-      if (form.role === "seller") navigate("/sell");
-      else navigate("/home");
+      navigate("/home");
     } catch {
       setError("Signup failed. Please try again.");
     }
@@ -57,26 +56,7 @@ function Signup() {
             Join thousands buying &amp; selling electronics on ThriftKart.
           </p>
 
-          {/* Role Selection */}
-          <div className="mb-6">
-            <label className="block text-xs font-semibold text-gray-500 uppercase mb-2">I want to</label>
-            <div className="flex gap-3">
-              {["buyer", "seller"].map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  onClick={() => setForm({ ...form, role: r })}
-                  className={`flex-1 py-2.5 rounded-xl border text-sm font-semibold transition-all capitalize shadow-sm ${
-                    form.role === r
-                      ? "bg-gradient-to-r from-indigo-600 to-indigo-500 text-white border-transparent shadow-indigo-200"
-                      : "bg-white text-gray-500 border-gray-200 hover:border-indigo-300 hover:bg-indigo-50"
-                  }`}
-                >
-                  {r === "buyer" ? "🛍️ Buy" : "💰 Sell"}
-                </button>
-              ))}
-            </div>
-          </div>
+          {/* Role selection removed, everyone is a user by default */}
 
           {/* Error */}
           {error && (

@@ -75,6 +75,86 @@ function OfferModal({ product, onClose, dark }) {
   );
 }
 
+function LowballModal({ product, onClose, dark }) {
+  const [percent, setPercent] = useState(25);
+  const [dodgeX, setDodgeX] = useState(0);
+  const [dodgeY, setDodgeY] = useState(0);
+
+  const offerPrice = Math.floor((product.price * percent) / 100);
+
+  const getSarcasticMessage = () => {
+    if (percent > 35) return "A bit optimistic, but okay.";
+    if (percent >= 20) return "Are you serious right now?";
+    if (percent >= 10) return "The seller is typing... and it's not polite.";
+    return "You will immediately be blocked. 😂";
+  };
+
+  const handleHover = () => {
+    if (percent < 10) {
+      setDodgeX((Math.random() - 0.5) * 300);
+      setDodgeY((Math.random() - 0.5) * 200);
+    } else {
+      setDodgeX(0);
+      setDodgeY(0);
+    }
+  };
+
+  useEffect(() => {
+    if (percent >= 10) {
+      setDodgeX(0);
+      setDodgeY(0);
+    }
+  }, [percent]);
+
+  return (
+    <motion.div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center px-4"
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
+      <motion.div className={`rounded-2xl p-6 w-full max-w-sm shadow-2xl ${dark ? "bg-gray-800" : "bg-white"}`}
+        initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} onClick={(e) => e.stopPropagation()}>
+        <h3 className={`text-lg font-bold mb-1 ${dark ? "text-white" : "text-gray-800"}`}>📉 Lowball Seller</h3>
+        <p className="text-sm text-gray-400 mb-4">Original price: <span className="line-through">₹{Number(product.price).toLocaleString()}</span></p>
+        
+        <div className="mb-6 text-center">
+          <p className="text-4xl font-black text-red-500 mb-2">₹{offerPrice.toLocaleString()}</p>
+          <p className={`text-sm font-semibold p-2 rounded-xl ${dark ? "bg-red-900/30 text-red-400" : "bg-red-50 text-red-600"}`}>
+            {getSarcasticMessage()}
+          </p>
+        </div>
+
+        <div className="mb-8">
+          <label className="text-xs font-semibold text-gray-500 mb-2 flex justify-between">
+            <span>Disrespect Level: {100 - percent}%</span>
+            <span>{percent}% of price</span>
+          </label>
+          <input 
+            type="range" min="1" max="40" value={percent} 
+            onChange={(e) => setPercent(parseInt(e.target.value))}
+            className="w-full accent-red-500 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+          />
+        </div>
+
+        <div className="flex gap-3 relative">
+          <button onClick={onClose} className={`flex-1 py-3 rounded-xl border text-sm font-semibold transition ${dark ? "border-gray-600 text-gray-300" : "border-gray-200 text-gray-600"}`}>
+            Have Mercy (Cancel)
+          </button>
+          <motion.div className="flex-1 relative z-50" animate={{ x: dodgeX, y: dodgeY }} onHoverStart={handleHover}>
+            <button 
+              onClick={() => {
+                if (percent < 10) return;
+                toast.error("The seller blocked you. Just kidding!");
+                onClose();
+              }} 
+              className="w-full bg-red-500 hover:bg-red-600 text-white py-3 rounded-xl text-sm font-semibold transition shadow-md shadow-red-200"
+            >
+              Insult Seller
+            </button>
+          </motion.div>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
+
 function ReportModal({ onClose, dark }) {
   const reasons = ["Fake listing", "Wrong category", "Spam / Duplicate", "Inappropriate content", "Suspected scam", "Other"];
   const [selected, setSelected] = useState("");
@@ -131,6 +211,7 @@ export default function ProductDetail() {
   const [showReviewForm, setShowReviewForm] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [offerModal, setOfferModal] = useState(false);
+  const [lowballModal, setLowballModal] = useState(false);
   const [reportModal, setReportModal] = useState(false);
   const [sellerStats, setSellerStats] = useState(null);
   const [ratingLoading, setRatingLoading] = useState(false);
@@ -270,6 +351,7 @@ export default function ProductDetail() {
     <div className={`min-h-screen font-sans transition-colors duration-300 ${dk ? "bg-gray-900" : "bg-gray-50"}`}>
       <AnimatePresence>
         {offerModal && <OfferModal product={product} onClose={() => setOfferModal(false)} dark={dk} />}
+        {lowballModal && <LowballModal product={product} onClose={() => setLowballModal(false)} dark={dk} />}
         {reportModal && <ReportModal onClose={() => setReportModal(false)} dark={dk} />}
       </AnimatePresence>
 
@@ -392,9 +474,14 @@ export default function ProductDetail() {
               <button onClick={handleBuyNow} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-3 rounded-xl font-semibold text-sm transition shadow-md shadow-indigo-100">
                 ⚡ Buy Now
               </button>
-              <button onClick={() => setOfferModal(true)} className={`w-full py-3 rounded-xl font-semibold text-sm transition border ${dk ? "border-indigo-500 text-indigo-400 hover:bg-indigo-900/30" : "border-indigo-200 text-indigo-600 hover:bg-indigo-50"}`}>
-                💰 Make an Offer
-              </button>
+              <div className="flex gap-3">
+                <button onClick={() => setOfferModal(true)} className={`flex-1 py-3 rounded-xl font-semibold text-sm transition border ${dk ? "border-indigo-500 text-indigo-400 hover:bg-indigo-900/30" : "border-indigo-200 text-indigo-600 hover:bg-indigo-50"}`}>
+                  💰 Make an Offer
+                </button>
+                <button onClick={() => setLowballModal(true)} className={`flex-1 py-3 rounded-xl font-semibold text-sm transition border ${dk ? "border-red-500 text-red-400 hover:bg-red-900/30" : "border-red-200 text-red-600 hover:bg-red-50"}`}>
+                  📉 Lowball Seller
+                </button>
+              </div>
               <div className="flex gap-3">
                 <button onClick={() => navigate("/chat")} className={`flex-1 py-3 rounded-xl font-semibold text-sm transition border ${dk ? "border-gray-600 text-gray-300 hover:bg-gray-800" : "border-gray-200 text-gray-700 hover:border-teal-400 hover:bg-teal-50"}`}>
                   💬 Contact Seller

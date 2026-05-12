@@ -1,19 +1,20 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
+import { Smartphone, Laptop, Tablet, Camera, Headphones, Gamepad2, Plug, Tv, LayoutGrid } from "lucide-react";
 import Navbar from "../components/Navbar";
 import { useAuth } from "../context/AuthContext";
 import API from "../api/api";
 
 const categories = [
-  { label: "Phones", icon: "📱" },
-  { label: "Laptops", icon: "💻" },
-  { label: "Tablets", icon: "📟" },
-  { label: "Cameras", icon: "📷" },
-  { label: "Audio", icon: "🎧" },
-  { label: "Gaming", icon: "🎮" },
-  { label: "Accessories", icon: "🔌" },
-  { label: "TVs", icon: "📺" },
+  { label: "Phones", icon: Smartphone },
+  { label: "Laptops", icon: Laptop },
+  { label: "Tablets", icon: Tablet },
+  { label: "Cameras", icon: Camera },
+  { label: "Audio", icon: Headphones },
+  { label: "Gaming", icon: Gamepad2 },
+  { label: "Accessories", icon: Plug },
+  { label: "TVs", icon: Tv },
 ];
 
 export const products = []; // kept for import compatibility
@@ -24,29 +25,54 @@ const floatingCards = [
   { title: "AirPods Pro", price: "₹12k", icon: "🎧", rotate: "-3deg", left: "20%", top: "52%" },
 ];
 
-function CameraModal({ onClose, dark }) {
+function CameraModal({ onClose, dark, onImageUpload, isScanning }) {
+  const fileInputRef = useRef(null);
+
+  const handleFileChange = (e) => {
+    if (e.target.files && e.target.files[0]) {
+      onImageUpload(e.target.files[0]);
+    }
+  };
+
   return (
     <motion.div
       className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center px-4"
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-      onClick={onClose}
+      onClick={!isScanning ? onClose : undefined}
     >
       <motion.div
-        className={`rounded-2xl p-6 w-full max-w-sm shadow-2xl ${dark ? "bg-gray-800" : "bg-white"}`}
-        initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+        className={`rounded-[2rem] p-8 w-full max-w-sm shadow-2xl relative overflow-hidden ${dark ? "bg-gray-800/90 border border-gray-700/50 backdrop-blur-xl" : "bg-white/90 border border-white backdrop-blur-xl"}`}
+        initial={{ scale: 0.9, y: 20, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ scale: 0.9, y: 20, opacity: 0 }}
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className={`text-lg font-bold mb-1 ${dark ? "text-white" : "text-gray-800"}`}>Search by Image</h3>
-        <p className="text-sm text-gray-400 mb-5">Find electronics using a photo</p>
-        <div className="space-y-3">
-          <button className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl border transition text-sm font-medium ${dark ? "border-gray-600 text-gray-300 hover:border-teal-400 hover:bg-teal-900/20" : "border-gray-200 text-gray-700 hover:border-teal-400 hover:bg-teal-50"}`}>
-            <span className="text-xl">📸</span> Use Camera
+        {isScanning && (
+           <div className="absolute inset-0 bg-teal-500/10 backdrop-blur-md z-10 flex flex-col items-center justify-center">
+             <motion.div
+               animate={{ scale: [1, 1.2, 1], rotate: [0, 180, 360] }}
+               transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+               className="w-16 h-16 rounded-full border-4 border-t-teal-500 border-r-emerald-500 border-b-transparent border-l-transparent mb-4"
+             />
+             <p className={`font-bold animate-pulse text-lg ${dark ? "text-white" : "text-gray-800"}`}>Scanning Image...</p>
+             <p className="text-sm font-medium text-teal-600 mt-2">AI is finding the best matches</p>
+           </div>
+        )}
+
+        <h3 className={`text-xl font-bold mb-2 ${dark ? "text-white" : "text-gray-800"}`}>Visual Search</h3>
+        <p className="text-sm text-gray-400 mb-6">Find exactly what you're looking for with just a photo.</p>
+        
+        <input type="file" accept="image/*" ref={fileInputRef} onChange={handleFileChange} className="hidden" />
+
+        <div className="space-y-4">
+          <button onClick={() => fileInputRef.current?.click()} disabled={isScanning} className={`w-full flex items-center gap-4 px-5 py-4 rounded-2xl border transition-all duration-300 text-sm font-semibold group ${dark ? "border-gray-600/50 text-gray-200 hover:border-teal-400/50 hover:bg-teal-900/20 hover:shadow-[0_0_15px_rgba(20,184,166,0.15)]" : "border-gray-200 text-gray-700 hover:border-teal-400/50 hover:bg-teal-50 hover:shadow-lg hover:shadow-teal-100/50"}`}>
+            <span className="text-2xl group-hover:scale-110 group-hover:-rotate-12 transition-transform duration-300">🖼️</span> 
+            Upload from Gallery
           </button>
-          <button className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl border transition text-sm font-medium ${dark ? "border-gray-600 text-gray-300 hover:border-teal-400 hover:bg-teal-900/20" : "border-gray-200 text-gray-700 hover:border-teal-400 hover:bg-teal-50"}`}>
-            <span className="text-xl">🖼️</span> Upload from Gallery
+          <button disabled={isScanning} className={`w-full flex items-center gap-4 px-5 py-4 rounded-2xl border transition-all duration-300 text-sm font-semibold group ${dark ? "border-gray-600/50 text-gray-200 hover:border-teal-400/50 hover:bg-teal-900/20 hover:shadow-[0_0_15px_rgba(20,184,166,0.15)]" : "border-gray-200 text-gray-700 hover:border-teal-400/50 hover:bg-teal-50 hover:shadow-lg hover:shadow-teal-100/50"}`}>
+            <span className="text-2xl group-hover:scale-110 group-hover:rotate-12 transition-transform duration-300">📸</span> 
+            Take a Photo
           </button>
         </div>
-        <button onClick={onClose} className="mt-4 w-full text-sm text-gray-400 hover:text-gray-600 transition">Cancel</button>
+        <button onClick={onClose} disabled={isScanning} className="mt-6 w-full text-sm font-medium text-gray-400 hover:text-gray-600 transition-colors">Cancel</button>
       </motion.div>
     </motion.div>
   );
@@ -60,8 +86,26 @@ export default function Home() {
   const [cameraModal, setCameraModal] = useState(false);
   const [filtered, setFiltered] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [isScanning, setIsScanning] = useState(false);
 
   const dk = darkMode;
+
+  const handleImageSearch = async (file) => {
+    setIsScanning(true);
+    const formData = new FormData();
+    formData.append("image", file);
+    try {
+      const res = await API.post("/products/search/image", formData, {
+        headers: { "Content-Type": "multipart/form-data" }
+      });
+      setFiltered(res.data);
+      setTimeout(() => setCameraModal(false), 500); // slight delay to show completion
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setTimeout(() => setIsScanning(false), 500);
+    }
+  };
 
   const fetchProducts = async (q = "", cat = "") => {
     setLoading(true);
@@ -89,16 +133,18 @@ export default function Home() {
   };
 
   return (
-    <div className={`min-h-screen font-sans transition-colors duration-300 ${dk ? "bg-gray-900" : "bg-gray-50"}`}>
-      <AnimatePresence>{cameraModal && <CameraModal onClose={() => setCameraModal(false)} dark={dk} />}</AnimatePresence>
+    <div className={`min-h-screen font-sans transition-colors duration-500 ${dk ? "bg-mesh" : "bg-mesh-light"}`}>
+      <AnimatePresence>{cameraModal && <CameraModal onClose={() => setCameraModal(false)} dark={dk} onImageUpload={handleImageSearch} isScanning={isScanning} />}</AnimatePresence>
       <Navbar />
 
       {/* HERO */}
-      <section className="bg-[#0f0f1a] pt-32 pb-24 px-6 relative overflow-hidden">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 right-0 w-[300px] h-[300px] bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
+      <section className={`pt-32 pb-24 px-6 relative overflow-hidden transition-colors duration-700`}>
+        {/* Animated background blobs */}
+        <div className={`absolute top-0 -left-10 w-[500px] h-[500px] rounded-full filter blur-[120px] animate-blob ${dk ? "bg-fuchsia-600/60 mix-blend-screen" : "bg-fuchsia-400/40 mix-blend-multiply"}`} />
+        <div className={`absolute top-0 -right-10 w-[500px] h-[500px] rounded-full filter blur-[120px] animate-blob animation-delay-2000 ${dk ? "bg-cyan-500/60 mix-blend-screen" : "bg-cyan-400/40 mix-blend-multiply"}`} />
+        <div className={`absolute -bottom-8 left-1/3 w-[500px] h-[500px] rounded-full filter blur-[120px] animate-blob animation-delay-4000 ${dk ? "bg-violet-600/50 mix-blend-screen" : "bg-violet-400/40 mix-blend-multiply"}`} />
 
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center gap-12">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center gap-12 relative z-10">
           <motion.div className="flex-1 text-center md:text-left" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
             <span className="inline-block bg-teal-500/10 text-teal-400 text-xs font-semibold px-3 py-1 rounded-full border border-teal-500/20 mb-4">
               🛒 India's Electronics Thrift Store
@@ -175,9 +221,13 @@ export default function Home() {
             }`}
           >
             {activeCategory === "All" && <div className="absolute inset-0 bg-white/20 mix-blend-overlay"></div>}
-            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center text-2xl transition-transform duration-300 group-hover:scale-110 ${activeCategory === "All" ? "bg-white/20 backdrop-blur-md" : dk ? "bg-gray-700/50" : "bg-gray-50"}`}>
-              🌌
-            </div>
+            <motion.div 
+              whileHover={{ rotate: [-5, 5, -5, 5, 0], scale: 1.15 }}
+              transition={{ duration: 0.5 }}
+              className={`w-14 h-14 rounded-2xl flex items-center justify-center transition-colors duration-300 ${activeCategory === "All" ? "bg-white/20 backdrop-blur-md" : dk ? "bg-gray-700/50" : "bg-gray-50"}`}
+            >
+              <LayoutGrid size={28} strokeWidth={activeCategory === "All" ? 2.5 : 2} className={activeCategory === "All" ? "text-white" : dk ? "text-teal-400" : "text-teal-500"} />
+            </motion.div>
             <span className="font-semibold text-sm tracking-wide z-10">All</span>
           </button>
 
@@ -197,9 +247,13 @@ export default function Home() {
               {/* Background gradient on hover */}
               <div className={`absolute inset-0 opacity-0 group-hover:opacity-10 transition-opacity duration-500 bg-gradient-to-t ${dk ? "from-teal-400" : "from-teal-600"} to-transparent`}></div>
               
-              <div className={`w-14 h-14 rounded-2xl flex items-center justify-center text-3xl transition-transform duration-300 group-hover:scale-110 group-hover:-translate-y-1 ${activeCategory === c.label ? "bg-white/20 backdrop-blur-md" : dk ? "bg-gray-700/50" : "bg-gray-50"}`}>
-                {c.icon}
-              </div>
+              <motion.div 
+                whileHover={{ y: -5, scale: 1.15, rotate: [0, -10, 10, -10, 0] }}
+                transition={{ duration: 0.5 }}
+                className={`w-14 h-14 rounded-2xl flex items-center justify-center transition-colors duration-300 ${activeCategory === c.label ? "bg-white/20 backdrop-blur-md" : dk ? "bg-gray-700/50" : "bg-gray-50"}`}
+              >
+                <c.icon size={28} strokeWidth={activeCategory === c.label ? 2.5 : 2} className={activeCategory === c.label ? "text-white" : dk ? "text-teal-400" : "text-teal-500"} />
+              </motion.div>
               <span className="font-semibold text-sm tracking-wide z-10">{c.label}</span>
             </button>
           ))}
@@ -214,62 +268,95 @@ export default function Home() {
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[...Array(6)].map((_, i) => (
-              <div key={i} className={`rounded-2xl border shadow-sm overflow-hidden animate-pulse ${dk ? "bg-gray-800 border-gray-700" : "bg-white border-gray-100"}`}>
-                <div className={`h-44 ${dk ? "bg-gray-700" : "bg-gray-200"}`} />
-                <div className="p-4 space-y-2">
-                  <div className={`h-4 rounded w-3/4 ${dk ? "bg-gray-700" : "bg-gray-200"}`} />
-                  <div className={`h-4 rounded w-1/2 ${dk ? "bg-gray-700" : "bg-gray-200"}`} />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+            {[...Array(8)].map((_, i) => (
+              <div key={i} className={`rounded-[2rem] border shadow-sm overflow-hidden animate-pulse ${dk ? "bg-gray-800/40 border-gray-700/50" : "bg-white border-gray-100"}`}>
+                <div className={`h-60 ${dk ? "bg-gray-700/30" : "bg-gray-100"}`} />
+                <div className="p-6 space-y-4">
+                  <div className={`h-5 rounded-lg w-2/3 ${dk ? "bg-gray-700/50" : "bg-gray-200"}`} />
+                  <div className={`h-7 rounded-lg w-1/3 ${dk ? "bg-gray-700/50" : "bg-gray-200"}`} />
+                  <div className={`pt-4 border-t ${dk ? "border-gray-700/50" : "border-gray-100"} flex justify-between`}>
+                    <div className={`h-3 rounded w-1/4 ${dk ? "bg-gray-700/50" : "bg-gray-200"}`} />
+                    <div className={`h-3 rounded w-1/4 ${dk ? "bg-gray-700/50" : "bg-gray-200"}`} />
+                  </div>
                 </div>
               </div>
             ))}
           </div>
         ) : filtered.length === 0 ? (
-          <motion.div className="text-center py-20 text-gray-400" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-            <p className="text-5xl mb-4">🔍</p>
-            <p className={`text-lg font-semibold mb-1 ${dk ? "text-gray-300" : "text-gray-600"}`}>No results found</p>
-            {search && <p className="text-sm text-gray-400 mb-1">No listings matched <span className={`font-medium ${dk ? "text-gray-300" : "text-gray-600"}`}>"{search}"</span></p>}
-            {activeCategory !== "All" && <p className="text-sm text-gray-400 mb-4">in category <span className={`font-medium ${dk ? "text-gray-300" : "text-gray-600"}`}>{activeCategory}</span></p>}
-            <p className="text-sm text-gray-400 mb-6">Try a different keyword or browse all categories.</p>
-            <div className="flex gap-3 justify-center">
-              {search && <button onClick={() => setSearch("")} className={`px-4 py-2 rounded-xl border text-sm transition ${dk ? "border-gray-600 text-gray-300 hover:bg-gray-800" : "border-gray-200 text-gray-600 hover:bg-gray-100"}`}>Clear Search</button>}
-              {activeCategory !== "All" && <button onClick={() => setActiveCategory("All")} className="px-4 py-2 rounded-xl bg-teal-500 text-white text-sm font-semibold hover:bg-teal-400 transition">Browse All</button>}
+          <motion.div className="text-center py-24 text-gray-400 bg-gray-50/50 dark:bg-gray-800/30 rounded-3xl border border-gray-100 dark:border-gray-800/50" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+            <p className="text-6xl mb-5 opacity-50">🔍</p>
+            <p className={`text-xl font-bold mb-2 ${dk ? "text-white" : "text-gray-800"}`}>No results found</p>
+            {search && <p className="text-base text-gray-500 mb-1">No listings matched <span className={`font-semibold ${dk ? "text-gray-300" : "text-gray-600"}`}>"{search}"</span></p>}
+            {activeCategory !== "All" && <p className="text-base text-gray-500 mb-6">in category <span className={`font-semibold ${dk ? "text-gray-300" : "text-gray-600"}`}>{activeCategory}</span></p>}
+            <div className="flex gap-4 justify-center mt-6">
+              {search && <button onClick={() => setSearch("")} className={`px-6 py-3 rounded-2xl border text-sm font-medium transition-all ${dk ? "border-gray-600 text-gray-300 hover:bg-gray-700" : "border-gray-200 text-gray-700 hover:bg-gray-100 hover:shadow-sm"}`}>Clear Search</button>}
+              {activeCategory !== "All" && <button onClick={() => setActiveCategory("All")} className="px-6 py-3 rounded-2xl bg-gradient-to-r from-teal-500 to-emerald-500 text-white text-sm font-bold shadow-lg shadow-teal-500/30 hover:shadow-teal-500/50 hover:-translate-y-0.5 transition-all">Browse All Categories</button>}
             </div>
           </motion.div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
             {filtered.map((product, i) => (
               <motion.div
                 key={product.id}
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.07 }}
+                transition={{ delay: i * 0.05, duration: 0.5, ease: "easeOut" }}
                 onClick={() => handleProductClick(product)}
-                className={`rounded-2xl shadow-sm border hover:shadow-md hover:-translate-y-1 transition-all cursor-pointer overflow-hidden ${dk ? "bg-gray-800 border-gray-700" : "bg-white border-gray-100"}`}
+                className={`group rounded-[2rem] shadow-sm hover:shadow-2xl hover:shadow-teal-500/10 border transition-all duration-500 cursor-pointer overflow-hidden flex flex-col bg-white dark:bg-gray-800/80 hover:-translate-y-2 ${dk ? "border-gray-700/50 backdrop-blur-xl" : "border-gray-100 hover:border-teal-100"}`}
               >
-                <div className="h-44 relative overflow-hidden bg-gradient-to-br from-gray-100 to-gray-200">
+                <div className="h-60 relative overflow-hidden bg-gradient-to-br from-gray-50 to-gray-200 dark:from-gray-800 dark:to-gray-700">
                   {product.image_url ? (
-                    <img src={`http://127.0.0.1:8000${product.image_url}`} alt={product.title} className="w-full h-full object-cover" />
+                    <img src={`http://127.0.0.1:8000${product.image_url}`} alt={product.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-6xl">{product.img || "📦"}</div>
+                    <div className="w-full h-full flex items-center justify-center text-7xl transition-transform duration-700 group-hover:scale-110 opacity-80">{product.img || "📦"}</div>
                   )}
+                  {/* Overlay gradient */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/0 to-black/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-10" />
+                  
+                  {/* Condition Badge */}
+                  <div className="absolute top-4 left-4 z-20">
+                    <span className={`text-[11px] font-bold tracking-wider uppercase px-3 py-1.5 rounded-full backdrop-blur-md shadow-sm border ${
+                      product.condition === 'Like New' ? 'bg-emerald-500/90 text-white border-emerald-400/50' : 
+                      product.condition === 'Good' ? 'bg-blue-500/90 text-white border-blue-400/50' : 
+                      'bg-white/90 text-gray-800 border-white/50 dark:bg-gray-900/90 dark:text-gray-200 dark:border-gray-700/50'
+                    }`}>
+                      {product.condition}
+                    </span>
+                  </div>
+
                   <button
                     onClick={(e) => toggleWishlist(product, e)}
-                    className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 flex items-center justify-center shadow-sm hover:scale-110 transition"
+                    className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/70 backdrop-blur-md flex items-center justify-center shadow-lg hover:bg-white hover:scale-110 transition-all duration-300 z-20"
                   >
-                    <span className={isWishlisted(product.id) ? "text-red-500" : "text-gray-400"}>
+                    <span className={`text-xl drop-shadow-sm ${isWishlisted(product.id) ? "text-red-500" : "text-gray-600"}`}>
                       {isWishlisted(product.id) ? "♥" : "♡"}
                     </span>
                   </button>
                 </div>
-                <div className="p-4">
-                  <div className="flex items-start justify-between mb-1">
-                    <h3 className={`font-semibold text-sm ${dk ? "text-white" : "text-gray-800"}`}>{product.title}</h3>
-                    <span className="text-xs bg-teal-50 text-teal-600 px-2 py-0.5 rounded-full border border-teal-100 ml-2 shrink-0">{product.condition}</span>
+                
+                <div className="p-6 flex flex-col flex-1">
+                  <div className="flex-1">
+                    <h3 className={`font-bold text-lg leading-tight mb-2 line-clamp-2 transition-colors duration-300 ${dk ? "text-white group-hover:text-teal-400" : "text-gray-900 group-hover:text-teal-600"}`}>
+                      {product.title}
+                    </h3>
                   </div>
-                  <p className="text-teal-500 font-bold text-lg">₹{Number(product.price).toLocaleString()}</p>
-                  <p className="text-xs text-gray-400 mt-1">📍 {product.location}</p>
+                  
+                  <div className="mt-2 mb-4">
+                    <span className="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-teal-500 to-emerald-500">
+                      ₹{Number(product.price).toLocaleString()}
+                    </span>
+                  </div>
+                  
+                  <div className={`pt-4 flex items-center justify-between text-xs font-medium border-t ${dk ? "border-gray-700/50 text-gray-400" : "border-gray-100 text-gray-500"}`}>
+                    <span className="flex items-center gap-1.5">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                      {product.location}
+                    </span>
+                    <span className="flex items-center text-teal-500 group-hover:text-emerald-500 opacity-0 group-hover:opacity-100 -translate-x-2 group-hover:translate-x-0 transition-all duration-300">
+                      Details &rarr;
+                    </span>
+                  </div>
                 </div>
               </motion.div>
             ))}

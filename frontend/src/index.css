@@ -1,3 +1,45 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer utilities {
+  .animate-blob {
+    animation: blob 10s infinite alternate;
+  }
+  .animate-blob-slow {
+    animation: blob 15s infinite alternate-reverse;
+  }
+  .animation-delay-2000 {
+    animation-delay: 2s;
+  }
+  .animation-delay-4000 {
+    animation-delay: 4s;
+  }
+  .bg-mesh {
+    background-color: #000000;
+    background-image: 
+      radial-gradient(at 10% 20%, rgba(120, 0, 255, 0.5) 0px, transparent 50%),
+      radial-gradient(at 80% 10%, rgba(0, 204, 255, 0.4) 0px, transparent 50%),
+      radial-gradient(at 90% 80%, rgba(255, 0, 128, 0.4) 0px, transparent 50%),
+      radial-gradient(at 20% 90%, rgba(0, 255, 128, 0.3) 0px, transparent 50%),
+      radial-gradient(at 50% 50%, rgba(255, 80, 0, 0.2) 0px, transparent 50%);
+    background-attachment: fixed;
+  }
+  .bg-mesh-light {
+    background-color: #ffffff;
+    background-image: 
+      radial-gradient(at 10% 20%, rgba(120, 0, 255, 0.2) 0px, transparent 50%),
+      radial-gradient(at 80% 10%, rgba(0, 204, 255, 0.2) 0px, transparent 50%),
+      radial-gradient(at 90% 80%, rgba(255, 0, 128, 0.2) 0px, transparent 50%),
+      radial-gradient(at 20% 90%, rgba(0, 255, 128, 0.15) 0px, transparent 50%),
+      radial-gradient(at 50% 50%, rgba(255, 80, 0, 0.1) 0px, transparent 50%);
+    background-attachment: fixed;
+  }
+}
+
+@keyframes blob {
+  0% { transform: translate(0px, 0px) scale(1); }
+  33% { transform: translate(30px, -50px) scale(1.1); }
+  66% { transform: translate(-20px, 20px) scale(0.9); }
+  100% { transform: translate(0px, 0px) scale(1); }
+}

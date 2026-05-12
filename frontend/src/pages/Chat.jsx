@@ -1,29 +1,71 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import Navbar from "../components/Navbar";
 import { useAuth } from "../context/AuthContext";
-
-const mockMessages = [
-  { id: 1, from: "seller", text: "Hi! Yes, the MacBook is still available.", time: "10:02 AM" },
-  { id: 2, from: "me", text: "Great! Is the price negotiable?", time: "10:04 AM" },
-  { id: 3, from: "seller", text: "I can do ₹66,000 if you pick it up today.", time: "10:05 AM" },
-];
+import API from "../api/api";
 
 export default function Chat() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [messages, setMessages] = useState(mockMessages);
+  const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
+  const [searchParams] = useSearchParams();
+
+  const seller = searchParams.get("seller");
+  const productId = searchParams.get("product");
 
   useEffect(() => {
     if (!user) navigate("/login");
   }, [user]);
 
-  const send = () => {
+  useEffect(() => {
+    if (!user || !seller || !productId) return;
+
+    loadMessages();
+
+    const interval = setInterval(loadMessages, 2000);
+
+    return () => clearInterval(interval);
+
+  }, [user, seller, productId]);
+
+  const loadMessages = async () => {
+    try {
+      const res = await API.get(
+        `/messages/${user.email}/${seller}/${productId}`
+      );
+
+      setMessages(res.data);
+
+      await API.put(`/messages/read/${user.email}`);
+
+    } catch (err) {
+      console.log(err);
+    }
+  };
+
+  const send = async () => {
+
     if (!input.trim()) return;
-    setMessages([...messages, { id: Date.now(), from: "me", text: input, time: "Now" }]);
-    setInput("");
+
+    try {
+
+      await API.post("/messages", {
+        sender: user.email,
+        receiver: seller,
+        product_id: productId,
+        text: input
+      });
+
+      setInput("");
+
+      loadMessages();
+
+    } catch (err) {
+      console.log(err);
+    }
   };
 
   return (
@@ -48,15 +90,14 @@ export default function Chat() {
               key={msg.id}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              className={`flex ${msg.from === "me" ? "justify-end" : "justify-start"}`}
+              className={`flex ${msg.sender === user.email ? "justify-end" : "justify-start"}`}
             >
-              <div className={`max-w-xs px-4 py-2 rounded-2xl text-sm ${
-                msg.from === "me"
-                  ? "bg-teal-500 text-white rounded-br-sm"
-                  : "bg-gray-100 text-gray-700 rounded-bl-sm"
-              }`}>
+              <div className={`max-w-xs px-4 py-2 rounded-2xl text-sm ${msg.sender === user.email
+                ? "bg-teal-500 text-white rounded-br-sm"
+                : "bg-gray-100 text-gray-700 rounded-bl-sm"
+                }`}>
                 <p>{msg.text}</p>
-                <p className={`text-xs mt-1 ${msg.from === "me" ? "text-teal-100" : "text-gray-400"}`}>{msg.time}</p>
+                <p className={`text-xs mt-1 ${msg.sender === user.email ? "text-teal-100" : "text-gray-400"}`}>{new Date(msg.created_at).toLocaleTimeString()}</p>
               </div>
             </motion.div>
           ))}

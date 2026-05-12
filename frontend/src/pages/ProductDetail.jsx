@@ -113,7 +113,7 @@ function LowballModal({ product, onClose, dark }) {
         initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} onClick={(e) => e.stopPropagation()}>
         <h3 className={`text-lg font-bold mb-1 ${dark ? "text-white" : "text-gray-800"}`}>📉 Lowball Seller</h3>
         <p className="text-sm text-gray-400 mb-4">Original price: <span className="line-through">₹{Number(product.price).toLocaleString()}</span></p>
-        
+
         <div className="mb-6 text-center">
           <p className="text-4xl font-black text-red-500 mb-2">₹{offerPrice.toLocaleString()}</p>
           <p className={`text-sm font-semibold p-2 rounded-xl ${dark ? "bg-red-900/30 text-red-400" : "bg-red-50 text-red-600"}`}>
@@ -126,8 +126,8 @@ function LowballModal({ product, onClose, dark }) {
             <span>Disrespect Level: {100 - percent}%</span>
             <span>{percent}% of price</span>
           </label>
-          <input 
-            type="range" min="1" max="40" value={percent} 
+          <input
+            type="range" min="1" max="40" value={percent}
             onChange={(e) => setPercent(parseInt(e.target.value))}
             className="w-full accent-red-500 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
           />
@@ -138,12 +138,12 @@ function LowballModal({ product, onClose, dark }) {
             Have Mercy (Cancel)
           </button>
           <motion.div className="flex-1 relative z-50" animate={{ x: dodgeX, y: dodgeY }} onHoverStart={handleHover}>
-            <button 
+            <button
               onClick={() => {
                 if (percent < 10) return;
                 toast.error("The seller blocked you. Just kidding!");
                 onClose();
-              }} 
+              }}
               className="w-full bg-red-500 hover:bg-red-600 text-white py-3 rounded-xl text-sm font-semibold transition shadow-md shadow-red-200"
             >
               Insult Seller
@@ -224,7 +224,7 @@ export default function ProductDetail() {
         addRecentlyViewed(res.data);
         const simRes = await API.get("/products", { params: { category: res.data.category } });
         setSimilar(simRes.data.filter((p) => p.id !== id));
-        
+
         // Fetch seller stats
         if (res.data.seller_id) {
           try {
@@ -234,7 +234,7 @@ export default function ProductDetail() {
             console.error("Could not fetch seller stats", e);
           }
         }
-      } catch {}
+      } catch { }
     };
     load();
   }, [id]);
@@ -268,7 +268,7 @@ export default function ProductDetail() {
 
   const handleAddToCart = () => {
     if (!user) { navigate("/login"); return; }
-    addToCart(product); 
+    addToCart(product);
     toast.success("Added to Cart!");
   };
 
@@ -300,11 +300,11 @@ export default function ProductDetail() {
 
   const submitReview = () => {
     if (!newReview.rating || !newReview.comment.trim()) return;
-    setReviews((prev) => [{ 
-      id: Date.now(), 
-      user: user?.name || "You", 
-      rating: newReview.rating, 
-      comment: newReview.comment, 
+    setReviews((prev) => [{
+      id: Date.now(),
+      user: user?.name || "You",
+      rating: newReview.rating,
+      comment: newReview.comment,
       date: new Date().toLocaleDateString("en-IN"),
       image_url: newReview.image_url
     }, ...prev]);
@@ -396,7 +396,7 @@ export default function ProductDetail() {
             <div className={`rounded-2xl p-5 mb-6 relative overflow-hidden backdrop-blur-md border border-white/20 shadow-xl ${dk ? "bg-gray-800/80 shadow-black/40" : "bg-gradient-to-br from-white/90 to-gray-50/90 shadow-gray-200/50"}`}>
               {/* Decorative gradient orb */}
               <div className="absolute top-0 right-0 -mr-8 -mt-8 w-32 h-32 bg-teal-400 rounded-full mix-blend-multiply filter blur-3xl opacity-20"></div>
-              
+
               <div className="flex items-center justify-between mb-4 relative z-10">
                 <p className="text-xs text-gray-400 uppercase font-bold tracking-wider">About the Seller</p>
                 <button onClick={() => navigate("/profile")} className="text-indigo-500 font-medium text-xs hover:text-indigo-600 transition">View Profile →</button>
@@ -416,7 +416,7 @@ export default function ProductDetail() {
                       </span>
                     )}
                   </div>
-                  
+
                   {sellerStats ? (
                     <div className="flex items-center gap-3 mt-1">
                       <span className="text-xs font-medium text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">
@@ -442,14 +442,14 @@ export default function ProductDetail() {
                 <div className="mt-4 pt-4 border-t border-gray-100/50 relative z-10">
                   <p className={`text-xs font-semibold mb-2 ${dk ? "text-gray-300" : "text-gray-600"}`}>Rate your experience with this seller:</p>
                   <div className="flex gap-2">
-                    <button 
+                    <button
                       onClick={() => handleRateSeller('trusted')}
                       disabled={ratingLoading}
                       className="flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition disabled:opacity-50"
                     >
                       👍 Trustworthy
                     </button>
-                    <button 
+                    <button
                       onClick={() => handleRateSeller('untrusty')}
                       disabled={ratingLoading}
                       className="flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition disabled:opacity-50"
@@ -483,10 +483,29 @@ export default function ProductDetail() {
                 </button>
               </div>
               <div className="flex gap-3">
-                <button onClick={() => navigate("/chat")} className={`flex-1 py-3 rounded-xl font-semibold text-sm transition border ${dk ? "border-gray-600 text-gray-300 hover:bg-gray-800" : "border-gray-200 text-gray-700 hover:border-teal-400 hover:bg-teal-50"}`}>
+                <button
+                  onClick={() =>
+                    navigate(
+                      `/chat?seller=${product.seller_id}&product=${product.id}`
+                    )
+                  }
+                  className={`flex-1 py-3 rounded-xl font-semibold text-sm transition border ${dk
+                    ? "border-gray-600 text-gray-300 hover:bg-gray-800"
+                    : "border-gray-200 text-gray-700 hover:border-teal-400 hover:bg-teal-50"
+                    }`}
+                >
                   💬 Contact Seller
                 </button>
-                <button onClick={handlePriceAlert} className={`flex-1 py-3 rounded-xl font-semibold text-sm transition border ${hasPriceAlert(product.id) ? "border-yellow-400 bg-yellow-50 text-yellow-600" : dk ? "border-gray-600 text-gray-300 hover:bg-gray-800" : "border-gray-200 text-gray-700 hover:border-yellow-400 hover:bg-yellow-50"}`}>
+
+                <button
+                  onClick={handlePriceAlert}
+                  className={`flex-1 py-3 rounded-xl font-semibold text-sm transition border ${hasPriceAlert(product.id)
+                    ? "border-yellow-400 bg-yellow-50 text-yellow-600"
+                    : dk
+                      ? "border-gray-600 text-gray-300 hover:bg-gray-800"
+                      : "border-gray-200 text-gray-700 hover:border-yellow-400 hover:bg-yellow-50"
+                    }`}
+                >
                   {hasPriceAlert(product.id) ? "🔔 Alert On" : "🔕 Price Alert"}
                 </button>
               </div>
@@ -543,13 +562,13 @@ export default function ProductDetail() {
               <textarea rows={3} placeholder="Share your experience..."
                 value={newReview.comment} onChange={(e) => setNewReview({ ...newReview, comment: e.target.value })}
                 className={`w-full mt-3 px-4 py-3 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 transition resize-none ${dk ? "bg-gray-700 border-gray-600 text-white" : "border-gray-200"}`} />
-              
+
               {/* Image Upload for Review */}
               <div className="mt-3">
                 {newReview.image_url ? (
                   <div className="relative inline-block">
                     <img src={`http://127.0.0.1:8000${newReview.image_url}`} alt="Review attachment" className="h-20 w-20 object-cover rounded-xl border border-gray-200 shadow-sm" />
-                    <button onClick={() => setNewReview({...newReview, image_url: ""})} className="absolute -top-2 -right-2 bg-red-500 text-white w-5 h-5 rounded-full text-xs flex items-center justify-center hover:bg-red-600 transition">✕</button>
+                    <button onClick={() => setNewReview({ ...newReview, image_url: "" })} className="absolute -top-2 -right-2 bg-red-500 text-white w-5 h-5 rounded-full text-xs flex items-center justify-center hover:bg-red-600 transition">✕</button>
                   </div>
                 ) : (
                   <div>

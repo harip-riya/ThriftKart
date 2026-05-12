@@ -7,6 +7,47 @@ from bson import ObjectId
 
 router = APIRouter()
 
+@router.put("/products/{product_id}")
+async def update_product(
+    product_id: str,
+    title: str = Form(...),
+    description: str = Form(""),
+    price: float = Form(...),
+    category: str = Form(...),
+    condition: str = Form(""),
+    location: str = Form(""),
+    image: UploadFile = File(None)
+):
+    update = {
+        "title": title,
+        "description": description,
+        "price": price,
+        "category": category,
+        "condition": condition,
+        "location": location,
+    }
+    if image:
+        path = f"uploads/{image.filename}"
+        with open(path, "wb") as f:
+            shutil.copyfileobj(image.file, f)
+        update["image_url"] = f"/uploads/{image.filename}"
+
+    await db.products.update_one({"_id": ObjectId(product_id)}, {"$set": update})
+    return {"msg": "Product updated"}
+
+@router.get("/products/seller/{seller_id}")
+async def get_seller_products(seller_id: str):
+    products = await db.products.find({"seller_id": seller_id}).to_list(100)
+    for p in products:
+        p["id"] = str(p["_id"])
+        del p["_id"]
+    return products
+
+@router.delete("/products/{product_id}")
+async def delete_product(product_id: str):
+    await db.products.delete_one({"_id": ObjectId(product_id)})
+    return {"msg": "Product deleted"}
+
 @router.get("/products/{product_id}")
 async def get_product(product_id: str):
     product = await db.products.find_one({"_id": ObjectId(product_id)})

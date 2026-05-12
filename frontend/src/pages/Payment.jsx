@@ -12,10 +12,10 @@ export default function Payment() {
   const [loading, setLoading] = useState(false);
   const [order, setOrder] = useState(null);
 
-  const handlePay = () => {
+  const handlePay = async () => {
     setLoading(true);
-    setTimeout(() => {
-      const placed = placeOrder(cart, total, method);
+    setTimeout(async () => {
+      const placed = await placeOrder(cart, total, method);
       setOrder(placed);
       setLoading(false);
     }, 1800);
@@ -113,9 +113,8 @@ export default function Payment() {
               <button
                 key={m.id}
                 onClick={() => setMethod(m.id)}
-                className={`w-full flex items-center gap-4 p-4 rounded-2xl border transition text-left ${
-                  method === m.id ? "border-teal-400 bg-teal-50" : "border-gray-200 bg-white hover:border-gray-300"
-                }`}
+                className={`w-full flex items-center gap-4 p-4 rounded-2xl border transition text-left ${method === m.id ? "border-teal-400 bg-teal-50" : "border-gray-200 bg-white hover:border-gray-300"
+                  }`}
               >
                 <span className="text-2xl">{m.icon}</span>
                 <div className="flex-1">

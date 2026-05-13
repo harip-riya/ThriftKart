@@ -149,11 +149,11 @@ export default function Home() {
             <span className="inline-block bg-teal-500/10 text-teal-400 text-xs font-semibold px-3 py-1 rounded-full border border-teal-500/20 mb-4">
               🛒 India's Electronics Thrift Store
             </span>
-            <h1 className="text-4xl md:text-5xl font-bold text-white leading-tight mb-4">
+            <h1 className={`text-4xl md:text-5xl font-bold leading-tight mb-4 ${dk ? "text-white" : "text-gray-900"}`}>
               Buy & Sell Used<br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-teal-400 to-indigo-400">Electronics</span>{" "}Smarter
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-teal-500 to-indigo-500">Electronics</span>{" "}Smarter
             </h1>
-            <p className="text-gray-400 text-base mb-8 max-w-md">
+            <p className={`text-base mb-8 max-w-md ${dk ? "text-gray-400" : "text-gray-600"}`}>
               Find great deals on pre-owned phones, laptops, cameras & more. Trusted by thousands of buyers and sellers.
             </p>
 
@@ -173,7 +173,7 @@ export default function Home() {
               <button className="bg-teal-500 hover:bg-teal-400 text-white px-6 py-4 text-sm font-semibold transition">Search</button>
             </div>
 
-            <div className="flex gap-6 mt-6 justify-center md:justify-start text-sm text-gray-400">
+            <div className={`flex gap-6 mt-6 justify-center md:justify-start text-sm ${dk ? "text-gray-400" : "text-gray-600 font-medium"}`}>
               <span>✅ 10,000+ Listings</span>
               <span>🔒 Safe & Trusted</span>
               <span>⚡ Free to Join</span>

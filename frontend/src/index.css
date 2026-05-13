@@ -3,6 +3,10 @@
 @tailwind utilities;
 
 @layer base {
+  html, body {
+    overflow-x: hidden;
+    width: 100%;
+  }
   .dark .bg-white {
     background-color: #1f2937 !important;
     border-color: #374151 !important;

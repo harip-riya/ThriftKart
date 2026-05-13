@@ -1,5 +1,6 @@
 import API from "../api/api";
 import { createContext, useContext, useState, useEffect } from "react";
+import toast from "react-hot-toast";
 
 const AuthContext = createContext();
 
@@ -12,6 +13,32 @@ export function AuthProvider({ children }) {
   const [priceAlerts, setPriceAlerts] = useState([]);
   const [offers, setOffers] = useState([]); // { productId, amount, status, buyerName }
   const [darkMode, setDarkMode] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    if (!user) return;
+    const fetchNotifications = async () => {
+      try {
+        const res = await API.get(`/notifications/${user.email}`);
+        setUnreadCount(prev => {
+          if (res.data.count > prev && prev !== 0) {
+            toast.success(`You have a new message!`, { icon: '💬' });
+          } else if (res.data.count > prev && prev === 0) {
+             toast.success(`You have ${res.data.count} unread message(s)!`, { icon: '💬' });
+          }
+          return res.data.count;
+        });
+        setNotifications(res.data.messages || []);
+      } catch (err) {
+        console.error(err);
+      }
+    };
+
+    fetchNotifications();
+    const interval = setInterval(fetchNotifications, 5000);
+    return () => clearInterval(interval);
+  }, [user]);
 
   useEffect(() => {
     if (darkMode) {
@@ -50,6 +77,18 @@ export function AuthProvider({ children }) {
     setCart([]);
     setWishlist([]);
     localStorage.removeItem("thriftkart_user");
+  };
+
+  const updateUser = async (data) => {
+    if (!user) return;
+    const res = await API.put(`/users/${user.user_id}`, data);
+    if (!res.data.error) {
+      const updatedUser = { ...user, ...res.data };
+      setUser(updatedUser);
+      localStorage.setItem("thriftkart_user", JSON.stringify(updatedUser));
+      return updatedUser;
+    }
+    throw new Error(res.data.error || "Update failed");
   };
 
   const toggleDarkMode = () => setDarkMode((prev) => !prev);
@@ -133,7 +172,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider value={{
-      user, login, logout,
+      user, login, logout, updateUser,
       darkMode, toggleDarkMode,
       cart, addToCart, removeFromCart, moveToWishlist,
       wishlist, addToWishlist, removeFromWishlist, isWishlisted,
@@ -141,6 +180,7 @@ export function AuthProvider({ children }) {
       recentlyViewed, addRecentlyViewed,
       priceAlerts, togglePriceAlert, hasPriceAlert,
       offers, makeOffer, respondOffer,
+      notifications, unreadCount,
     }}>
       {children}
     </AuthContext.Provider>

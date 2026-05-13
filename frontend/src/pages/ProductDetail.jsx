@@ -463,7 +463,7 @@ export default function ProductDetail() {
 
             {/* Actions */}
             <div className="w-full space-y-3">
-              <div className="flex gap-3">
+              <div className="flex flex-col sm:flex-row gap-3">
                 <button onClick={handleAddToCart} className="flex-1 bg-teal-500 hover:bg-teal-400 text-white py-3 rounded-xl font-semibold text-sm transition shadow-md shadow-teal-100">
                   🛒 Add to Cart
                 </button>
@@ -474,7 +474,7 @@ export default function ProductDetail() {
               <button onClick={handleBuyNow} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-3 rounded-xl font-semibold text-sm transition shadow-md shadow-indigo-100">
                 ⚡ Buy Now
               </button>
-              <div className="flex gap-3">
+              <div className="flex flex-col sm:flex-row gap-3">
                 <button onClick={() => setOfferModal(true)} className={`flex-1 py-3 rounded-xl font-semibold text-sm transition border ${dk ? "border-indigo-500 text-indigo-400 hover:bg-indigo-900/30" : "border-indigo-200 text-indigo-600 hover:bg-indigo-50"}`}>
                   💰 Make an Offer
                 </button>
@@ -482,7 +482,7 @@ export default function ProductDetail() {
                   📉 Lowball Seller
                 </button>
               </div>
-              <div className="flex gap-3">
+              <div className="flex flex-col sm:flex-row gap-3">
                 <button
                   onClick={() =>
                     navigate(

@@ -40,7 +40,7 @@ export default function Chat() {
 
       setMessages(res.data);
 
-      await API.put(`/messages/read/${user.email}`);
+      await API.put(`/messages/read/${user.email}/${seller}/${productId}`);
 
     } catch (err) {
       console.log(err);

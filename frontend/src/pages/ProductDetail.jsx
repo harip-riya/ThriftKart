@@ -392,126 +392,149 @@ export default function ProductDetail() {
 
             <p className={`text-sm leading-relaxed mb-8 max-w-2xl ${dk ? "text-gray-300" : "text-gray-600"}`}>{product.description}</p>
 
-            {/* Seller Section */}
-            <div className={`w-full rounded-3xl p-6 mb-8 relative overflow-hidden backdrop-blur-md border border-white/20 shadow-xl text-left ${dk ? "bg-gray-800/80 shadow-black/40" : "bg-gradient-to-br from-white/90 to-gray-50/90 shadow-gray-200/50"}`}>
-              {/* Decorative gradient orb */}
-              <div className="absolute top-0 right-0 -mr-8 -mt-8 w-32 h-32 bg-teal-400 rounded-full mix-blend-multiply filter blur-3xl opacity-20"></div>
+            {/* Seller Section — hidden from the seller, shown only to buyers */}
+            {user?.email !== product?.seller_id && (
+              <div className={`w-full rounded-3xl p-6 mb-8 relative overflow-hidden backdrop-blur-md border border-white/20 shadow-xl text-left ${dk ? "bg-gray-800/80 shadow-black/40" : "bg-gradient-to-br from-white/90 to-gray-50/90 shadow-gray-200/50"}`}>
+                {/* Decorative gradient orb */}
+                <div className="absolute top-0 right-0 -mr-8 -mt-8 w-32 h-32 bg-teal-400 rounded-full mix-blend-multiply filter blur-3xl opacity-20"></div>
 
-              <div className="flex items-center justify-between mb-4 relative z-10">
-                <p className="text-xs text-gray-400 uppercase font-bold tracking-wider">About the Seller</p>
-                <button onClick={() => navigate("/profile")} className="text-indigo-500 font-medium text-xs hover:text-indigo-600 transition">View Profile →</button>
-              </div>
-
-              <div className="flex items-center gap-4 mb-4 relative z-10">
-                <div className="w-14 h-14 rounded-full bg-gradient-to-tr from-teal-400 to-indigo-500 flex items-center justify-center text-white font-bold text-xl shadow-md border-2 border-white">
-                  {product.seller?.[0] || "S"}
+                <div className="flex items-center justify-between mb-4 relative z-10">
+                  <p className="text-xs text-gray-400 uppercase font-bold tracking-wider">About the Seller</p>
+                  <button onClick={() => navigate("/profile")} className="text-indigo-500 font-medium text-xs hover:text-indigo-600 transition">View Profile →</button>
                 </div>
-                <div className="flex-1">
-                  <div className="flex items-center gap-2">
-                    <p className={`font-bold text-lg ${dk ? "text-white" : "text-gray-900"}`}>{product.seller}</p>
-                    {sellerStats && sellerStats.trust_score >= 3 && sellerStats.untrusty_score < 2 && (
-                      <span className="bg-blue-100 text-blue-600 text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
-                        <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd"></path></svg>
-                        Verified
-                      </span>
-                    )}
-                  </div>
 
-                  {sellerStats ? (
-                    <div className="flex items-center gap-3 mt-1">
-                      <span className="text-xs font-medium text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">
-                        👍 {sellerStats.trust_score} Trusted
-                      </span>
-                      {sellerStats.untrusty_score > 0 && (
-                        <span className="text-xs font-medium text-rose-600 bg-rose-50 px-2 py-0.5 rounded border border-rose-100">
-                          👎 {sellerStats.untrusty_score} Untrusty
+                <div className="flex items-center gap-4 mb-4 relative z-10">
+                  <div className="w-14 h-14 rounded-full bg-gradient-to-tr from-teal-400 to-indigo-500 flex items-center justify-center text-white font-bold text-xl shadow-md border-2 border-white">
+                    {product.seller?.[0] || "S"}
+                  </div>
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2">
+                      <p className={`font-bold text-lg ${dk ? "text-white" : "text-gray-900"}`}>{product.seller}</p>
+                      {sellerStats && sellerStats.trust_score >= 3 && sellerStats.untrusty_score < 2 && (
+                        <span className="bg-blue-100 text-blue-600 text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
+                          <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd"></path></svg>
+                          Verified
                         </span>
                       )}
-                      {sellerStats.is_banned && (
-                        <span className="text-xs font-bold text-red-600 bg-red-100 px-2 py-0.5 rounded uppercase">Banned</span>
-                      )}
                     </div>
-                  ) : (
-                    <p className="text-xs text-gray-400 mt-1">⭐ {product.sellerRating} · Loading trust stats...</p>
-                  )}
-                </div>
-              </div>
 
-              {/* Rate Seller Widget */}
-              {user && user.user_id !== product.seller_id && (
-                <div className="mt-4 pt-4 border-t border-gray-100/50 relative z-10">
-                  <p className={`text-xs font-semibold mb-2 ${dk ? "text-gray-300" : "text-gray-600"}`}>Rate your experience with this seller:</p>
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => handleRateSeller('trusted')}
-                      disabled={ratingLoading}
-                      className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-bold transition disabled:opacity-50 ${dk ? "bg-emerald-900/30 text-emerald-400 border border-emerald-500/50 hover:bg-emerald-800/40" : "text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200"}`}
-                    >
-                      👍 Trustworthy
-                    </button>
-                    <button
-                      onClick={() => handleRateSeller('untrusty')}
-                      disabled={ratingLoading}
-                      className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-bold transition disabled:opacity-50 ${dk ? "bg-rose-900/30 text-rose-400 border border-rose-500/50 hover:bg-rose-800/40" : "text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200"}`}
-                    >
-                      👎 Spam / Untrusty
-                    </button>
+                    {sellerStats ? (
+                      <div className="flex items-center gap-3 mt-1">
+                        <span className="text-xs font-medium text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">
+                          👍 {sellerStats.trust_score} Trusted
+                        </span>
+                        {sellerStats.untrusty_score > 0 && (
+                          <span className="text-xs font-medium text-rose-600 bg-rose-50 px-2 py-0.5 rounded border border-rose-100">
+                            👎 {sellerStats.untrusty_score} Untrusty
+                          </span>
+                        )}
+                        {sellerStats.is_banned && (
+                          <span className="text-xs font-bold text-red-600 bg-red-100 px-2 py-0.5 rounded uppercase">Banned</span>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-gray-400 mt-1">⭐ {product.sellerRating} · Loading trust stats...</p>
+                    )}
                   </div>
                 </div>
-              )}
-            </div>
+
+                {/* Rate Seller Widget */}
+                {user && user.user_id !== product.seller_id && (
+                  <div className="mt-4 pt-4 border-t border-gray-100/50 relative z-10">
+                    <p className={`text-xs font-semibold mb-2 ${dk ? "text-gray-300" : "text-gray-600"}`}>Rate your experience with this seller:</p>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => handleRateSeller('trusted')}
+                        disabled={ratingLoading}
+                        className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-bold transition disabled:opacity-50 ${dk ? "bg-emerald-900/30 text-emerald-400 border border-emerald-500/50 hover:bg-emerald-800/40" : "text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200"}`}
+                      >
+                        👍 Trustworthy
+                      </button>
+                      <button
+                        onClick={() => handleRateSeller('untrusty')}
+                        disabled={ratingLoading}
+                        className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-bold transition disabled:opacity-50 ${dk ? "bg-rose-900/30 text-rose-400 border border-rose-500/50 hover:bg-rose-800/40" : "text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200"}`}
+                      >
+                        👎 Spam / Untrusty
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Actions */}
             <div className="w-full space-y-3">
-              <div className="flex flex-col sm:flex-row gap-3">
-                <button onClick={handleAddToCart} className="flex-1 bg-teal-500 hover:bg-teal-400 text-white py-3 rounded-xl font-semibold text-sm transition shadow-md shadow-teal-100">
-                  🛒 Add to Cart
-                </button>
-                <button onClick={handleWishlist} className={`px-4 py-3 rounded-xl border transition text-lg ${isWishlisted(product.id) ? "border-red-300 text-red-500 bg-red-50" : dk ? "border-gray-600 text-gray-400 hover:border-red-400" : "border-gray-200 text-gray-400 hover:border-red-300 hover:text-red-400"}`}>
-                  {isWishlisted(product.id) ? "♥" : "♡"}
-                </button>
-              </div>
-              <button onClick={handleBuyNow} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-3 rounded-xl font-semibold text-sm transition shadow-md shadow-indigo-100">
-                ⚡ Buy Now
-              </button>
-              <div className="flex flex-col sm:flex-row gap-3">
-                <button onClick={() => setOfferModal(true)} className={`flex-1 py-3 rounded-xl font-semibold text-sm transition border ${dk ? "border-indigo-500 text-indigo-400 hover:bg-indigo-900/30" : "border-indigo-200 text-indigo-600 hover:bg-indigo-50"}`}>
-                  💰 Make an Offer
-                </button>
-                <button onClick={() => setLowballModal(true)} className={`flex-1 py-3 rounded-xl font-semibold text-sm transition border ${dk ? "border-red-500 text-red-400 hover:bg-red-900/30" : "border-red-200 text-red-600 hover:bg-red-50"}`}>
-                  📉 Lowball Seller
-                </button>
-              </div>
-              <div className="flex flex-col sm:flex-row gap-3">
-                <button
-                  onClick={() =>
-                    navigate(
-                      `/chat?seller=${product.seller_id}&product=${product.id}`
-                    )
-                  }
-                  className={`flex-1 py-3 rounded-xl font-semibold text-sm transition border ${dk
-                    ? "border-gray-600 text-gray-300 hover:bg-gray-800"
-                    : "border-gray-200 text-gray-700 hover:border-teal-400 hover:bg-teal-50"
-                    }`}
-                >
-                  💬 Contact Seller
-                </button>
-
-                <button
-                  onClick={handlePriceAlert}
-                  className={`flex-1 py-3 rounded-xl font-semibold text-sm transition border ${hasPriceAlert(product.id)
-                    ? "border-yellow-400 bg-yellow-50 text-yellow-600"
-                    : dk
-                      ? "border-gray-600 text-gray-300 hover:bg-gray-800"
-                      : "border-gray-200 text-gray-700 hover:border-yellow-400 hover:bg-yellow-50"
-                    }`}
-                >
-                  {hasPriceAlert(product.id) ? "🔔 Alert On" : "🔕 Price Alert"}
-                </button>
-              </div>
-              <button className={`w-full border border-dashed py-3 rounded-xl text-sm transition ${dk ? "border-gray-600 text-gray-500 hover:border-indigo-500 hover:text-indigo-400" : "border-gray-300 text-gray-400 hover:border-indigo-300 hover:text-indigo-400"}`}>
-                🔄 Exchange (Coming Soon)
-              </button>
+              {user?.email === product?.seller_id ? (
+                // SELLER VIEW
+                <>
+                  <button
+                    onClick={() => navigate(`/my-listings`)}
+                    className="w-full bg-teal-500 hover:bg-teal-400 text-white py-3 rounded-xl font-semibold text-sm transition shadow-md shadow-teal-100"
+                  >
+                    ✏️ Edit Listing
+                  </button>
+                  <button
+                    onClick={() => navigate("/inbox")}
+                    className={`w-full py-3 rounded-xl font-semibold text-sm transition border ${dk ? "border-indigo-500 text-indigo-400 hover:bg-indigo-900/30" : "border-indigo-200 text-indigo-600 hover:bg-indigo-50"}`}
+                  >
+                    💬 View Messages from Buyers
+                  </button>
+                  <button
+                    onClick={async () => {
+                      try {
+                        await API.patch(`/products/${product.id}`, { status: "sold" });
+                        toast.success("Marked as Sold!");
+                      } catch {
+                        toast.error("Failed to update status.");
+                      }
+                    }}
+                    className={`w-full py-3 rounded-xl font-semibold text-sm transition border ${dk ? "border-gray-600 text-gray-400 hover:bg-gray-800" : "border-gray-200 text-gray-500 hover:bg-gray-50"}`}
+                  >
+                    ✅ Mark as Sold
+                  </button>
+                </>
+              ) : (
+                // BUYER VIEW
+                <>
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <button onClick={handleAddToCart} className="flex-1 bg-teal-500 hover:bg-teal-400 text-white py-3 rounded-xl font-semibold text-sm transition shadow-md shadow-teal-100">
+                      🛒 Add to Cart
+                    </button>
+                    <button onClick={handleWishlist} className={`px-4 py-3 rounded-xl border transition text-lg ${isWishlisted(product.id) ? "border-red-300 text-red-500 bg-red-50" : dk ? "border-gray-600 text-gray-400 hover:border-red-400" : "border-gray-200 text-gray-400 hover:border-red-300 hover:text-red-400"}`}>
+                      {isWishlisted(product.id) ? "♥" : "♡"}
+                    </button>
+                  </div>
+                  <button onClick={handleBuyNow} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-3 rounded-xl font-semibold text-sm transition shadow-md shadow-indigo-100">
+                    ⚡ Buy Now
+                  </button>
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <button onClick={() => setOfferModal(true)} className={`flex-1 py-3 rounded-xl font-semibold text-sm transition border ${dk ? "border-indigo-500 text-indigo-400 hover:bg-indigo-900/30" : "border-indigo-200 text-indigo-600 hover:bg-indigo-50"}`}>
+                      💰 Make an Offer
+                    </button>
+                    <button onClick={() => setLowballModal(true)} className={`flex-1 py-3 rounded-xl font-semibold text-sm transition border ${dk ? "border-red-500 text-red-400 hover:bg-red-900/30" : "border-red-200 text-red-600 hover:bg-red-50"}`}>
+                      📉 Lowball Seller
+                    </button>
+                  </div>
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <button
+                      onClick={() => navigate(`/chat?seller=${product.seller_id}&buyer=${user.email}&product=${product.id}`)}
+                      className={`flex-1 py-3 rounded-xl font-semibold text-sm transition border ${dk ? "border-gray-600 text-gray-300 hover:bg-gray-800" : "border-gray-200 text-gray-700 hover:border-teal-400 hover:bg-teal-50"}`}
+                    >
+                      💬 Contact Seller
+                    </button>
+                    <button
+                      onClick={handlePriceAlert}
+                      className={`flex-1 py-3 rounded-xl font-semibold text-sm transition border ${hasPriceAlert(product.id) ? "border-yellow-400 bg-yellow-50 text-yellow-600" : dk ? "border-gray-600 text-gray-300 hover:bg-gray-800" : "border-gray-200 text-gray-700 hover:border-yellow-400 hover:bg-yellow-50"}`}
+                    >
+                      {hasPriceAlert(product.id) ? "🔔 Alert On" : "🔕 Price Alert"}
+                    </button>
+                  </div>
+                  <button className={`w-full border border-dashed py-3 rounded-xl text-sm transition ${dk ? "border-gray-600 text-gray-500 hover:border-indigo-500 hover:text-indigo-400" : "border-gray-300 text-gray-400 hover:border-indigo-300 hover:text-indigo-400"}`}>
+                    🔄 Exchange (Coming Soon)
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </motion.div>

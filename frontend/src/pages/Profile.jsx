@@ -9,7 +9,7 @@ export default function Profile() {
   const navigate = useNavigate();
   const { user, wishlist, darkMode } = useAuth();
   const dk = darkMode;
-  
+
   const [tab, setTab] = useState("listings");
   const [listings, setListings] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -37,18 +37,18 @@ export default function Profile() {
 
           {/* Profile Card */}
           <div className={`rounded-3xl shadow-sm border p-6 sm:p-8 flex flex-col sm:flex-row items-center sm:items-start gap-6 mb-8 relative overflow-hidden ${dk ? "bg-gray-800/80 border-gray-700/50 backdrop-blur-xl" : "bg-white border-gray-100"}`}>
-            
+
             {/* Background decoration */}
             <div className={`absolute top-0 right-0 w-64 h-64 rounded-full mix-blend-multiply filter blur-3xl opacity-20 -mr-20 -mt-20 ${dk ? "bg-teal-600 mix-blend-screen" : "bg-teal-200"}`} />
-            
+
             <div className={`w-24 h-24 sm:w-32 sm:h-32 shrink-0 rounded-full border-4 shadow-lg flex items-center justify-center text-4xl font-bold overflow-hidden relative z-10 ${dk ? "bg-gray-700 border-gray-600 text-teal-400" : "bg-teal-50 border-white text-teal-600"}`}>
-               {user?.avatar_url ? (
-                 <img src={`http://127.0.0.1:8000${user.avatar_url}`} alt="Avatar" className="w-full h-full object-cover" />
-               ) : (
-                 user?.name?.[0]?.toUpperCase() || "U"
-               )}
+              {user?.avatar_url ? (
+                <img src={`http://127.0.0.1:8000${user.avatar_url}`} alt="Avatar" className="w-full h-full object-cover" />
+              ) : (
+                user?.name?.[0]?.toUpperCase() || "U"
+              )}
             </div>
-            
+
             <div className="flex-1 text-center sm:text-left relative z-10">
               <div className="flex flex-col sm:flex-row sm:items-center gap-2 mb-1">
                 <h2 className={`text-2xl font-bold ${dk ? "text-white" : "text-gray-900"}`}>
@@ -61,26 +61,26 @@ export default function Profile() {
                   </span>
                 )}
               </div>
-              
+
               {user?.store_name && user?.name && (
                 <p className={`text-sm mb-1 ${dk ? "text-gray-400" : "text-gray-500"}`}>
                   Managed by <span className="font-semibold">{user.name}</span>
                 </p>
               )}
-              
+
               <div className={`flex flex-wrap items-center justify-center sm:justify-start gap-4 text-xs mt-2 ${dk ? "text-gray-400" : "text-gray-500"}`}>
                 <span className="flex items-center gap-1">✉️ {user?.email}</span>
                 {user?.location && <span className="flex items-center gap-1">📍 {user.location}</span>}
                 <span className="flex items-center gap-1">🕒 Joined 2025</span>
               </div>
-              
+
               {user?.bio && (
                 <p className={`text-sm mt-4 italic max-w-xl mx-auto sm:mx-0 ${dk ? "text-gray-300" : "text-gray-600"}`}>
                   "{user.bio}"
                 </p>
               )}
             </div>
-            
+
             <button
               onClick={() => navigate("/settings")}
               className={`absolute top-4 right-4 text-xs font-semibold px-4 py-2 rounded-xl transition z-20 shadow-sm ${dk ? "bg-gray-700 text-gray-200 hover:bg-gray-600" : "bg-white text-gray-700 border border-gray-200 hover:bg-gray-50"}`}
@@ -93,15 +93,13 @@ export default function Profile() {
           <div className="flex gap-2 mb-6 overflow-x-auto pb-2 scrollbar-hide">
             {[
               { id: "listings", label: `My Listings (${listings.length})` },
-              { id: "saved", label: `Saved Items (${wishlist.length})` },
               { id: "reviews", label: `Reviews & Trust` }
             ].map((t) => (
               <button
                 key={t.id}
                 onClick={() => setTab(t.id)}
-                className={`whitespace-nowrap px-5 py-2.5 rounded-xl text-sm font-semibold transition ${
-                  tab === t.id 
-                    ? "bg-teal-500 text-white shadow-md shadow-teal-500/20" 
+                className={`whitespace-nowrap px-5 py-2.5 rounded-xl text-sm font-semibold transition ${tab === t.id
+                    ? "bg-teal-500 text-white shadow-md shadow-teal-500/20"
                     : dk ? "bg-gray-800 text-gray-400 border border-gray-700 hover:text-white" : "bg-white text-gray-500 border border-gray-200 hover:border-teal-300"
                   }`}
               >
@@ -158,42 +156,10 @@ export default function Profile() {
                 </div>
               )}
 
-              {tab === "saved" && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {wishlist.length === 0 ? (
-                    <div className="col-span-2 text-center py-12">
-                      <p className={`text-4xl mb-3 opacity-50 ${dk ? "text-gray-600" : "text-gray-300"}`}>♡</p>
-                      <p className={`text-sm ${dk ? "text-gray-400" : "text-gray-500"}`}>No saved items yet.</p>
-                      <button onClick={() => navigate("/home")} className="mt-4 text-teal-500 text-sm font-semibold hover:underline">
-                        Browse listings
-                      </button>
-                    </div>
-                  ) : (
-                    wishlist.map((item) => (
-                      <div
-                        key={item.id}
-                        onClick={() => navigate(`/product/${item.id}`)}
-                        className={`rounded-2xl shadow-sm hover:shadow-md transition cursor-pointer overflow-hidden border ${dk ? "bg-gray-800 border-gray-700" : "bg-white border-gray-100"}`}
-                      >
-                        <div className={`h-40 flex items-center justify-center text-5xl overflow-hidden ${dk ? "bg-gray-700/50" : "bg-gradient-to-br from-gray-100 to-gray-200"}`}>
-                          {item.image_url ? (
-                            <img src={`http://127.0.0.1:8000${item.image_url}`} className="w-full h-full object-cover" />
-                          ) : item.img || "📦"}
-                        </div>
-                        <div className="p-4">
-                          <h3 className={`font-semibold text-sm truncate ${dk ? "text-gray-200" : "text-gray-800"}`}>{item.title}</h3>
-                          <p className="text-teal-500 font-bold mt-1">₹{Number(item.price).toLocaleString()}</p>
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              )}
-
               {tab === "reviews" && (
                 <div className={`rounded-3xl p-8 border ${dk ? "bg-gray-800/50 border-gray-700" : "bg-white border-gray-100 shadow-sm"}`}>
                   <h3 className={`text-xl font-bold mb-6 ${dk ? "text-white" : "text-gray-900"}`}>Seller Trust Profile</h3>
-                  
+
                   {totalReviews === 0 ? (
                     <div className="text-center py-10">
                       <p className={`text-5xl mb-4 ${dk ? "text-gray-700" : "text-gray-200"}`}>⚖️</p>
@@ -233,7 +199,7 @@ export default function Profile() {
                           </div>
                           <span className={`text-2xl font-black ${dk ? "text-emerald-500" : "text-emerald-600"}`}>{trustScore}</span>
                         </div>
-                        
+
                         <div className={`p-4 rounded-xl border flex items-center justify-between ${dk ? "bg-rose-900/10 border-rose-500/20" : "bg-rose-50 border-rose-100"}`}>
                           <div className="flex items-center gap-3">
                             <span className="text-2xl">👎</span>

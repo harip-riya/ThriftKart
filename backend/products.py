@@ -107,6 +107,24 @@ async def add_product(
         "image_url": image_url
     }
     await db.products.insert_one(product)
+
+    # Initialize seller stats if first-time seller
+    seller = await db.users.find_one({"email": seller_id})
+
+    if seller and "trust_score" not in seller:
+        await db.users.update_one(
+            {"email": seller_id},
+            {
+                "$set": {
+                    "trust_score": 0,
+                    "untrusty_score": 0,
+                "warning_count": 0,
+                "trusted_badge": False,
+                "is_banned": False
+            }
+        }
+    )
+
     return {"msg": "Product listed successfully"}
 
 @router.post("/products/search/image")

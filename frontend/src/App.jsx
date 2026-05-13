@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 import { useAuth } from "./context/AuthContext";
+
 import Splash from "./pages/Splash";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
@@ -10,6 +11,7 @@ import Sell from "./pages/Sell";
 import ProductDetail from "./pages/ProductDetail";
 import Profile from "./pages/Profile";
 import Chat from "./pages/Chat";
+import Inbox from "./pages/Inbox";
 import Settings from "./pages/Settings";
 import Help from "./pages/Help";
 import Cart from "./pages/Cart";
@@ -24,8 +26,8 @@ function App() {
   const { darkMode } = useAuth();
   return (
     <div className={`min-h-screen font-sans transition-colors duration-500 ${darkMode ? "bg-mesh text-white" : "bg-mesh-light text-gray-900"}`}>
-      <Toaster 
-        position="top-center" 
+      <Toaster
+        position="top-center"
         reverseOrder={false}
         toastOptions={{
           className: 'font-sans text-sm font-medium',
@@ -45,30 +47,31 @@ function App() {
               background: '#e11d48', // Rose 600
             },
           },
-        }} 
+        }}
       />
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Splash />} />
-        <Route path="/home" element={<Home />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/signup" element={<Signup />} />
-        <Route path="/sell" element={<Sell />} />
-        <Route path="/product/:id" element={<ProductDetail />} />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/chat" element={<Chat />} />
-        <Route path="/settings" element={<Settings />} />
-        <Route path="/help" element={<Help />} />
-        <Route path="/cart" element={<Cart />} />
-        <Route path="/checkout" element={<Checkout />} />
-        <Route path="/payment" element={<Payment />} />
-        <Route path="/wishlist" element={<Wishlist />} />
-        <Route path="/orders" element={<Orders />} />
-        <Route path="/my-listings" element={<MyListings />} />
-        <Route path="/offers" element={<Offers />} />
-        <Route path="/admin" element={<Admin />} />
-      </Routes>
-    </BrowserRouter>
+          <Route path="/home" element={<Home />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<Signup />} />
+          <Route path="/sell" element={<Sell />} />
+          <Route path="/product/:id" element={<ProductDetail />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/inbox" element={<Inbox />} />
+          <Route path="/chat" element={<Chat />} />
+          <Route path="/settings" element={<Settings />} />
+          <Route path="/help" element={<Help />} />
+          <Route path="/cart" element={<Cart />} />
+          <Route path="/checkout" element={<Checkout />} />
+          <Route path="/payment" element={<Payment />} />
+          <Route path="/wishlist" element={<Wishlist />} />
+          <Route path="/orders" element={<Orders />} />
+          <Route path="/my-listings" element={<MyListings />} />
+          <Route path="/offers" element={<Offers />} />
+          <Route path="/admin" element={<Admin />} />
+        </Routes>
+      </BrowserRouter>
     </div>
   );
 }

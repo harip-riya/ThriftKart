@@ -6,7 +6,6 @@ export default function Navbar({ showBack = false }) {
   const navigate = useNavigate();
   const { user, logout, cart, wishlist, darkMode, toggleDarkMode, notifications, unreadCount } = useAuth();
   const [profileOpen, setProfileOpen] = useState(false);
-  const [notifOpen, setNotifOpen] = useState(false);
 
   return (
     <nav className={`fixed top-0 left-0 right-0 z-50 backdrop-blur-xl border-b ${darkMode ? "bg-black/40 border-white/10" : "bg-white/60 border-black/10"}`}>
@@ -65,49 +64,22 @@ export default function Navbar({ showBack = false }) {
             )}
           </button>
 
-          {/* Notifications */}
+          {/* Notifications → goes to /inbox */}
           {user && (
-            <div className="relative">
-              <button onClick={() => setNotifOpen(!notifOpen)} className={`relative transition p-2 ${darkMode ? "text-gray-300 hover:text-white" : "text-gray-600 hover:text-gray-900"}`} title="Notifications">
-                <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                </svg>
-                {unreadCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-red-500 text-white text-[10px] rounded-full flex items-center justify-center font-bold">
-                    {unreadCount}
-                  </span>
-                )}
-              </button>
-
-              {notifOpen && (
-                <div className={`absolute right-0 top-12 w-72 rounded-2xl shadow-xl border py-2 z-50 ${darkMode ? "bg-gray-800 border-gray-700" : "bg-white border-gray-100"}`}>
-                  <div className={`px-4 py-2 border-b font-semibold text-sm ${darkMode ? "border-gray-700 text-white" : "border-gray-100 text-gray-800"}`}>
-                    Notifications
-                  </div>
-                  <div className="max-h-64 overflow-y-auto">
-                    {notifications?.length > 0 ? (
-                      notifications.map(n => (
-                        <div 
-                          key={n.id} 
-                          onClick={() => {
-                            setNotifOpen(false);
-                            navigate(`/chat?seller=${n.sender}&product=${n.product_id}`);
-                          }}
-                          className={`px-4 py-3 border-b cursor-pointer transition ${darkMode ? "border-gray-700 hover:bg-gray-700 text-gray-300" : "border-gray-50 hover:bg-gray-50 text-gray-600"}`}
-                        >
-                          <p className="text-sm font-medium">Message from {n.sender}</p>
-                          <p className="text-xs truncate text-gray-400 mt-1">{n.text}</p>
-                        </div>
-                      ))
-                    ) : (
-                      <div className="px-4 py-4 text-sm text-center text-gray-500">
-                        No new messages
-                      </div>
-                    )}
-                  </div>
-                </div>
+            <button
+              onClick={() => navigate("/inbox")}
+              className={`relative transition p-2 ${darkMode ? "text-gray-300 hover:text-white" : "text-gray-600 hover:text-gray-900"}`}
+              title="Messages"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+              </svg>
+              {unreadCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-red-500 text-white text-[10px] rounded-full flex items-center justify-center font-bold">
+                  {unreadCount}
+                </span>
               )}
-            </div>
+            </button>
           )}
 
           {user ? (
@@ -134,6 +106,7 @@ export default function Navbar({ showBack = false }) {
                       { label: "📦 My Orders", path: "/orders" },
                       { label: "🏷️ My Listings", path: "/my-listings" },
                       { label: "💬 My Offers", path: "/offers" },
+                      { label: "💬 Messages", path: "/inbox" },
                       { label: "⚙️ Settings", path: "/settings" },
                       { label: "❓ Help", path: "/help" },
                     ].map((item) => (

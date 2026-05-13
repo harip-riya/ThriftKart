@@ -6,7 +6,14 @@ router = APIRouter()
 # SIGNUP (USER ONLY)
 @router.post("/signup")
 async def signup(user: dict):
+
+    existing = await db.users.find_one({"email": user["email"]})
+
+    if existing:
+        return {"error": "User already exists"}
+
     await db.users.insert_one(user)
+
     return {"msg": "User created"}
 
 # LOGIN

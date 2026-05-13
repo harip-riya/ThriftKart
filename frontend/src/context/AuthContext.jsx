@@ -25,7 +25,7 @@ export function AuthProvider({ children }) {
           if (res.data.count > prev && prev !== 0) {
             toast.success(`You have a new message!`, { icon: '💬' });
           } else if (res.data.count > prev && prev === 0) {
-             toast.success(`You have ${res.data.count} unread message(s)!`, { icon: '💬' });
+            toast.success(`You have ${res.data.count} unread message(s)!`, { icon: '💬' });
           }
           return res.data.count;
         });
@@ -157,17 +157,34 @@ export function AuthProvider({ children }) {
 
   const placeOrder = async (items, total, method) => {
     if (!user) return;
-    const order = {
-      id: `TK${Math.floor(Math.random() * 90000) + 10000}`,
-      items, total, method,
-      status: "Placed",
-      date: new Date().toLocaleDateString("en-IN"),
-    };
-    await API.post(`/orders/${user.email}`, order);
-    setOrders((prev) => [order, ...prev]);
+
+    const res = await API.post(`/orders`, {
+      items: items.map((i) => ({
+        id: i.id,
+        title: i.title,
+        price: i.price,
+        condition: i.condition || "",
+        seller_id: i.seller_id,   // ← comes from product, must be in cart item
+      })),
+      total,
+      method,
+      buyer_email: user.email,
+    });
+
+    const data = res.data;
+    if (data.error) throw new Error(data.error);
+
+    // Update local orders state
+    const ordersRes = await API.get(`/orders/${user.email}`);
+    setOrders(ordersRes.data);
     setCart([]);
-    await API.delete(`/cart/${user.email}/all`); // clear cart in DB too
-    return order;
+
+    return {
+      order_ids: data.order_ids,   // array, one per item
+      total: data.total,
+      method: data.method,
+      status: data.status,
+    };
   };
 
   return (

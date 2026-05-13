@@ -6,7 +6,6 @@ router = APIRouter()
 # SIGNUP (USER ONLY)
 @router.post("/signup")
 async def signup(user: dict):
-    user["role"] = "user"  # force role
     await db.users.insert_one(user)
     return {"msg": "User created"}
 
@@ -19,9 +18,11 @@ async def login(data: dict):
         return {"error": "Invalid credentials"}
 
     return {
-        "user_id": str(user["_id"]),
-        "role": user["role"]
-    }
+    "user_id": str(user["_id"]),
+    "role": user.get("role", "user"),
+    "email": user["email"],
+    "name": user["name"]
+} 
 
 @router.post("/add-product")
 async def add_product(data: dict):

@@ -1,5 +1,5 @@
-import { createContext, useContext, useState, useEffect } from "react";
 import API from "../api/api";
+import { createContext, useContext, useState, useEffect } from "react";
 
 const AuthContext = createContext();
 
@@ -10,25 +10,31 @@ export function AuthProvider({ children }) {
   const [orders, setOrders] = useState([]);
   const [recentlyViewed, setRecentlyViewed] = useState([]);
   const [priceAlerts, setPriceAlerts] = useState([]);
-  const [offers, setOffers] = useState([]);
+  const [offers, setOffers] = useState([]); // { productId, amount, status, buyerName }
   const [darkMode, setDarkMode] = useState(false);
 
-  // Restore user from localStorage on refresh
+  useEffect(() => {
+    if (user) {
+      API.get(`/cart/${user.email}`).then((res) => setCart(res.data));
+      API.get(`/wishlist/${user.email}`).then((res) => setWishlist(res.data));
+      API.get(`/orders/${user.email}`).then((res) => setOrders(res.data));
+    }
+  }, [user]);
+
   useEffect(() => {
     const savedUser = localStorage.getItem("thriftkart_user");
     if (savedUser) setUser(JSON.parse(savedUser));
   }, []);
 
-  // Fetch cart from DB whenever user changes
-  useEffect(() => {
-    if (user) {
-      API.get(`/cart/${user.email}`).then((res) => setCart(res.data));
-    }
-  }, [user]);
-
   const login = async (userData) => {
     setUser(userData);
     localStorage.setItem("thriftkart_user", JSON.stringify(userData));
+    const res = await API.get(`/cart/${userData.email}`);
+    setCart(res.data);
+    const res2 = await API.get(`/wishlist/${userData.email}`);
+    setWishlist(res2.data);
+    const ordersRes = await API.get(`/orders/${userData.email}`);
+    setOrders(ordersRes.data);
   };
 
   const logout = () => {
@@ -57,9 +63,18 @@ export function AuthProvider({ children }) {
     if (item) { removeFromCart(id); addToWishlist(item); }
   };
 
-  const addToWishlist = (product) =>
+  const addToWishlist = async (product) => {
+    if (!user) return;
+    await API.post(`/wishlist/${user.email}`, product);
     setWishlist((prev) => prev.find((i) => i.id === product.id) ? prev : [...prev, product]);
-  const removeFromWishlist = (id) => setWishlist((prev) => prev.filter((i) => i.id !== id));
+  };
+
+  const removeFromWishlist = async (id) => {
+    if (!user) return;
+    await API.delete(`/wishlist/${user.email}/${id}`);
+    setWishlist((prev) => prev.filter((i) => i.id !== id));
+  };
+
   const isWishlisted = (id) => wishlist.some((i) => i.id === id);
 
   const addRecentlyViewed = (product) => {
@@ -89,20 +104,22 @@ export function AuthProvider({ children }) {
       date: new Date().toLocaleDateString("en-IN"),
     }]);
   };
-
   const respondOffer = (offerId, status) => {
     setOffers((prev) => prev.map((o) => o.id === offerId ? { ...o, status } : o));
   };
 
-  const placeOrder = (items, total, method) => {
+  const placeOrder = async (items, total, method) => {
+    if (!user) return;
     const order = {
       id: `TK${Math.floor(Math.random() * 90000) + 10000}`,
       items, total, method,
       status: "Placed",
       date: new Date().toLocaleDateString("en-IN"),
     };
+    await API.post(`/orders/${user.email}`, order);
     setOrders((prev) => [order, ...prev]);
     setCart([]);
+    await API.delete(`/cart/${user.email}/all`); // clear cart in DB too
     return order;
   };
 

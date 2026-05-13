@@ -1,18 +1,21 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import Navbar from "../components/Navbar";
 import { useAuth } from "../context/AuthContext";
-
-const mockListings = [
-  { id: 1, title: "iPhone 13 Pro", price: "₹52,000", condition: "Good", img: "📱", status: "Active" },
-  { id: 2, title: "iPad Air", price: "₹32,000", condition: "Like New", img: "📟", status: "Sold" },
-];
+import API from "../api/api";
 
 export default function Profile() {
   const navigate = useNavigate();
   const { user, wishlist } = useAuth();
   const [tab, setTab] = useState("listings");
+  const [listings, setListings] = useState([]);
+
+  useEffect(() => {
+    if (user?.email) {
+      API.get(`/products/seller/${user.email}`).then(res => setListings(res.data));
+    }
+  }, [user]);
 
   return (
     <div className="min-h-screen bg-gray-50 font-sans">
@@ -48,11 +51,10 @@ export default function Profile() {
               <button
                 key={t}
                 onClick={() => setTab(t)}
-                className={`px-5 py-2 rounded-xl text-sm font-medium transition ${
-                  tab === t ? "bg-teal-500 text-white" : "bg-white text-gray-500 border border-gray-200 hover:border-teal-300"
-                }`}
+                className={`px-5 py-2 rounded-xl text-sm font-medium transition ${tab === t ? "bg-teal-500 text-white" : "bg-white text-gray-500 border border-gray-200 hover:border-teal-300"
+                  }`}
               >
-                {t === "listings" ? `My Listings (${mockListings.length})` : `Saved Items (${wishlist.length})`}
+                {t === "listings" ? `My Listings (${listings.length})` : `Saved Items (${wishlist.length})`}
               </button>
             ))}
           </div>
@@ -60,14 +62,21 @@ export default function Profile() {
           {/* Content */}
           {tab === "listings" && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {mockListings.map((item) => (
+              {listings.map((item) => (
                 <div
                   key={item.id}
                   onClick={() => navigate(`/product/${item.id}`)}
                   className="bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition cursor-pointer overflow-hidden"
                 >
-                  <div className="bg-gradient-to-br from-gray-100 to-gray-200 h-36 flex items-center justify-center text-5xl">
-                    {item.img}
+                  <div className="bg-gradient-to-br from-gray-100 to-gray-200 h-36 flex items-center justify-center text-5xl overflow-hidden">
+                    {item.image_url ? (
+                      <img
+                        src={`http://127.0.0.1:8000${item.image_url}`}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      "📦"
+                    )}
                   </div>
                   <div className="p-4">
                     <div className="flex items-center justify-between">
@@ -76,7 +85,9 @@ export default function Profile() {
                         {item.status}
                       </span>
                     </div>
-                    <p className="text-teal-600 font-bold mt-1">{item.price}</p>
+                    <p className="text-teal-600 font-bold mt-1">
+                      ₹{Number(item.price).toLocaleString()}
+                    </p>
                   </div>
                 </div>
               ))}

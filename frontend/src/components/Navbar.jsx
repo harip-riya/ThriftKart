@@ -8,16 +8,16 @@ export default function Navbar({ showBack = false }) {
   const [profileOpen, setProfileOpen] = useState(false);
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 bg-black/40 backdrop-blur-xl border-b border-white/10">
+    <nav className={`fixed top-0 left-0 right-0 z-50 backdrop-blur-xl border-b ${darkMode ? "bg-black/40 border-white/10" : "bg-white/60 border-black/10"}`}>
       <div className="max-w-7xl mx-auto px-6 h-16 flex items-center gap-4">
         {/* Logo */}
         <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate("/home")}>
           <img src="/thriftkart.png" alt="ThriftKart" className="h-8" />
-          <span className="text-white font-bold text-lg tracking-tight">ThriftKart</span>
+          <span className={`font-bold text-lg tracking-tight ${darkMode ? "text-white" : "text-gray-900"}`}>ThriftKart</span>
         </div>
 
         {showBack && (
-          <button onClick={() => navigate(-1)} className="ml-2 text-gray-400 hover:text-white text-sm transition">
+          <button onClick={() => navigate(-1)} className={`ml-2 text-sm transition ${darkMode ? "text-gray-400 hover:text-white" : "text-gray-600 hover:text-gray-900"}`}>
             ← Back
           </button>
         )}
@@ -26,7 +26,7 @@ export default function Navbar({ showBack = false }) {
           {/* Dark mode toggle */}
           <button
             onClick={toggleDarkMode}
-            className="text-gray-400 hover:text-white transition p-2 rounded-xl hover:bg-white/10"
+            className={`transition p-2 rounded-xl ${darkMode ? "text-gray-400 hover:text-white hover:bg-white/10" : "text-gray-600 hover:text-gray-900 hover:bg-black/5"}`}
             title={darkMode ? "Light Mode" : "Dark Mode"}
           >
             {darkMode ? (
@@ -41,7 +41,7 @@ export default function Navbar({ showBack = false }) {
           </button>
 
           {/* Wishlist */}
-          <button onClick={() => !user ? navigate("/login") : navigate("/wishlist")} className="relative text-gray-300 hover:text-white transition p-2" title="Wishlist">
+          <button onClick={() => !user ? navigate("/login") : navigate("/wishlist")} className={`relative transition p-2 ${darkMode ? "text-gray-300 hover:text-white" : "text-gray-600 hover:text-gray-900"}`} title="Wishlist">
             <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill={wishlist.length > 0 ? "currentColor" : "none"} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
             </svg>
@@ -53,7 +53,7 @@ export default function Navbar({ showBack = false }) {
           </button>
 
           {/* Cart */}
-          <button onClick={() => !user ? navigate("/login") : navigate("/cart")} className="relative text-gray-300 hover:text-white transition p-2" title="Cart">
+          <button onClick={() => !user ? navigate("/login") : navigate("/cart")} className={`relative transition p-2 ${darkMode ? "text-gray-300 hover:text-white" : "text-gray-600 hover:text-gray-900"}`} title="Cart">
             <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
             </svg>
@@ -68,7 +68,7 @@ export default function Navbar({ showBack = false }) {
             <>
               {/* Profile Dropdown */}
               <div className="relative">
-                <button onClick={() => setProfileOpen(!profileOpen)} className="flex items-center gap-2 text-gray-300 hover:text-white transition">
+                <button onClick={() => setProfileOpen(!profileOpen)} className={`flex items-center gap-2 transition ${darkMode ? "text-gray-300 hover:text-white" : "text-gray-600 hover:text-gray-900"}`}>
                   <div className="w-8 h-8 rounded-full bg-teal-500 flex items-center justify-center text-white text-sm font-bold">
                     {user.name?.[0]?.toUpperCase() || "U"}
                   </div>
@@ -114,7 +114,7 @@ export default function Navbar({ showBack = false }) {
           ) : (
             <button
               onClick={() => navigate("/login")}
-              className="text-gray-300 hover:text-white text-sm transition border border-white/20 px-4 py-1.5 rounded-xl hover:border-white/40"
+              className={`text-sm transition border px-4 py-1.5 rounded-xl ${darkMode ? "text-gray-300 hover:text-white border-white/20 hover:border-white/40" : "text-gray-600 hover:text-gray-900 border-black/20 hover:border-black/40"}`}
             >
               Login
             </button>

@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
+import { useAuth } from "./context/AuthContext";
 import Splash from "./pages/Splash";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
@@ -20,8 +21,9 @@ import MyListings from "./pages/MyListings";
 import Offers from "./pages/Offers";
 
 function App() {
+  const { darkMode } = useAuth();
   return (
-    <>
+    <div className={`min-h-screen font-sans transition-colors duration-500 ${darkMode ? "bg-mesh text-white" : "bg-mesh-light text-gray-900"}`}>
       <Toaster 
         position="top-center" 
         reverseOrder={false}
@@ -67,7 +69,7 @@ function App() {
         <Route path="/admin" element={<Admin />} />
       </Routes>
     </BrowserRouter>
-    </>
+    </div>
   );
 }
 

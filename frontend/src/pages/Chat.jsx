@@ -8,7 +8,8 @@ import API from "../api/api";
 
 export default function Chat() {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, darkMode } = useAuth();
+  const dk = darkMode;
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [searchParams] = useSearchParams();
@@ -69,22 +70,22 @@ export default function Chat() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 font-sans flex flex-col">
+    <div className={`min-h-screen font-sans flex flex-col transition-colors duration-300 ${dk ? "bg-gray-900" : "bg-gray-50"}`}>
       <Navbar showBack />
 
       <div className="max-w-2xl mx-auto w-full px-6 pt-24 pb-6 flex flex-col flex-1">
         {/* Chat header */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex items-center gap-3 mb-4">
-          <div className="w-10 h-10 rounded-full bg-teal-100 flex items-center justify-center text-teal-600 font-bold">P</div>
+        <div className={`rounded-2xl border shadow-sm p-4 flex items-center gap-3 mb-4 ${dk ? "bg-gray-800 border-gray-700" : "bg-white border-gray-100"}`}>
+          <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold ${dk ? "bg-teal-900/50 text-teal-400" : "bg-teal-100 text-teal-600"}`}>P</div>
           <div>
-            <p className="font-semibold text-gray-800 text-sm">Priya S.</p>
+            <p className={`font-semibold text-sm ${dk ? "text-white" : "text-gray-800"}`}>Priya S.</p>
             <p className="text-xs text-gray-400">MacBook Air M1 — ₹68,000</p>
           </div>
           <span className="ml-auto text-xs text-green-500 font-medium">● Online</span>
         </div>
 
         {/* Messages */}
-        <div className="flex-1 bg-white rounded-2xl border border-gray-100 shadow-sm p-4 space-y-3 overflow-y-auto mb-4 min-h-64">
+        <div className={`flex-1 rounded-2xl border shadow-sm p-4 space-y-3 overflow-y-auto mb-4 min-h-64 ${dk ? "bg-gray-800 border-gray-700" : "bg-white border-gray-100"}`}>
           {messages.map((msg) => (
             <motion.div
               key={msg.id}
@@ -94,7 +95,7 @@ export default function Chat() {
             >
               <div className={`max-w-xs px-4 py-2 rounded-2xl text-sm ${msg.sender === user.email
                 ? "bg-teal-500 text-white rounded-br-sm"
-                : "bg-gray-100 text-gray-700 rounded-bl-sm"
+                : dk ? "bg-gray-700 text-gray-200 rounded-bl-sm" : "bg-gray-100 text-gray-700 rounded-bl-sm"
                 }`}>
                 <p>{msg.text}</p>
                 <p className={`text-xs mt-1 ${msg.sender === user.email ? "text-teal-100" : "text-gray-400"}`}>{new Date(msg.created_at).toLocaleTimeString()}</p>
@@ -110,7 +111,7 @@ export default function Chat() {
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && send()}
             placeholder="Type a message..."
-            className="flex-1 px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 transition"
+            className={`flex-1 px-4 py-3 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 transition ${dk ? "bg-gray-800 border-gray-700 text-white placeholder-gray-500" : "bg-white border-gray-200 text-gray-800 placeholder-gray-400"}`}
           />
           <button
             onClick={send}

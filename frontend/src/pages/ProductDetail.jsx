@@ -357,11 +357,11 @@ export default function ProductDetail() {
 
       <Navbar showBack />
 
-      <div className="max-w-5xl mx-auto px-6 pt-24 pb-16">
-        <motion.div className="grid grid-cols-1 md:grid-cols-2 gap-10 mb-12" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+      <div className="max-w-4xl mx-auto px-6 pt-24 pb-16">
+        <motion.div className="flex flex-col items-center gap-8 mb-12" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
 
           {/* Image */}
-          <div className={`rounded-2xl border shadow-sm h-96 overflow-hidden flex items-center justify-center ${dk ? "bg-gray-800 border-gray-700" : "bg-white border-gray-100"}`}>
+          <div className={`w-full max-w-3xl rounded-3xl border shadow-sm h-[28rem] overflow-hidden flex items-center justify-center ${dk ? "bg-gray-800 border-gray-700" : "bg-white border-gray-100"}`}>
             {product.image_url ? (
               <img src={`${IMG_BASE}${product.image_url}`} alt={product.title} className="w-full h-full object-cover" />
             ) : (
@@ -370,30 +370,30 @@ export default function ProductDetail() {
           </div>
 
           {/* Details */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
+          <div className="w-full max-w-3xl flex flex-col items-center text-center">
+            <div className="flex items-center justify-center gap-4 mb-3 w-full relative">
               <span className="text-xs bg-teal-50 text-teal-600 px-3 py-1 rounded-full border border-teal-100 font-medium">{product.condition}</span>
-              <button onClick={() => setReportModal(true)} className="text-xs text-gray-400 hover:text-red-400 transition">🚩 Report</button>
+              <button onClick={() => setReportModal(true)} className="absolute right-0 text-xs text-gray-400 hover:text-red-400 transition">🚩 Report</button>
             </div>
 
             <h1 className={`text-2xl font-bold mt-2 mb-1 ${dk ? "text-white" : "text-gray-900"}`}>{product.title}</h1>
             <p className="text-3xl font-bold text-teal-500 mb-1">₹{Number(product.price).toLocaleString()}</p>
 
-            <div className="flex items-center gap-2 mb-4">
+            <div className="flex items-center justify-center gap-2 mb-4">
               <StarRating value={Math.round(parseFloat(avgRating))} />
               <span className={`text-sm ${dk ? "text-gray-400" : "text-gray-500"}`}>{avgRating} ({reviews.length} reviews)</span>
             </div>
 
-            <div className={`flex gap-4 text-sm mb-4 ${dk ? "text-gray-400" : "text-gray-500"}`}>
+            <div className={`flex justify-center gap-4 text-sm mb-6 ${dk ? "text-gray-400" : "text-gray-500"}`}>
               <span>📍 {product.location}</span>
               <span>🏷️ {product.category}</span>
               <span>🕐 {product.listed}</span>
             </div>
 
-            <p className={`text-sm leading-relaxed mb-6 ${dk ? "text-gray-300" : "text-gray-600"}`}>{product.description}</p>
+            <p className={`text-sm leading-relaxed mb-8 max-w-2xl ${dk ? "text-gray-300" : "text-gray-600"}`}>{product.description}</p>
 
             {/* Seller Section */}
-            <div className={`rounded-2xl p-5 mb-6 relative overflow-hidden backdrop-blur-md border border-white/20 shadow-xl ${dk ? "bg-gray-800/80 shadow-black/40" : "bg-gradient-to-br from-white/90 to-gray-50/90 shadow-gray-200/50"}`}>
+            <div className={`w-full rounded-3xl p-6 mb-8 relative overflow-hidden backdrop-blur-md border border-white/20 shadow-xl text-left ${dk ? "bg-gray-800/80 shadow-black/40" : "bg-gradient-to-br from-white/90 to-gray-50/90 shadow-gray-200/50"}`}>
               {/* Decorative gradient orb */}
               <div className="absolute top-0 right-0 -mr-8 -mt-8 w-32 h-32 bg-teal-400 rounded-full mix-blend-multiply filter blur-3xl opacity-20"></div>
 
@@ -445,14 +445,14 @@ export default function ProductDetail() {
                     <button
                       onClick={() => handleRateSeller('trusted')}
                       disabled={ratingLoading}
-                      className="flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition disabled:opacity-50"
+                      className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-bold transition disabled:opacity-50 ${dk ? "bg-emerald-900/30 text-emerald-400 border border-emerald-500/50 hover:bg-emerald-800/40" : "text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200"}`}
                     >
                       👍 Trustworthy
                     </button>
                     <button
                       onClick={() => handleRateSeller('untrusty')}
                       disabled={ratingLoading}
-                      className="flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition disabled:opacity-50"
+                      className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-bold transition disabled:opacity-50 ${dk ? "bg-rose-900/30 text-rose-400 border border-rose-500/50 hover:bg-rose-800/40" : "text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200"}`}
                     >
                       👎 Spam / Untrusty
                     </button>
@@ -462,7 +462,7 @@ export default function ProductDetail() {
             </div>
 
             {/* Actions */}
-            <div className="space-y-3">
+            <div className="w-full space-y-3">
               <div className="flex gap-3">
                 <button onClick={handleAddToCart} className="flex-1 bg-teal-500 hover:bg-teal-400 text-white py-3 rounded-xl font-semibold text-sm transition shadow-md shadow-teal-100">
                   🛒 Add to Cart
@@ -518,7 +518,7 @@ export default function ProductDetail() {
 
         {/* SIMILAR LISTINGS */}
         {similar.length > 0 && (
-          <div className="mb-12">
+          <div className="mb-12 max-w-3xl mx-auto">
             <h2 className={`text-xl font-bold mb-5 ${dk ? "text-white" : "text-gray-800"}`}>Similar Listings</h2>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
               {similar.map((p) => (
@@ -544,7 +544,7 @@ export default function ProductDetail() {
         )}
 
         {/* REVIEWS */}
-        <div>
+        <div className="max-w-3xl mx-auto">
           <div className="flex items-center justify-between mb-5">
             <h2 className={`text-xl font-bold ${dk ? "text-white" : "text-gray-800"}`}>Reviews ({reviews.length})</h2>
             {user && (

@@ -14,6 +14,14 @@ export function AuthProvider({ children }) {
   const [darkMode, setDarkMode] = useState(false);
 
   useEffect(() => {
+    if (darkMode) {
+      document.documentElement.classList.add("dark");
+    } else {
+      document.documentElement.classList.remove("dark");
+    }
+  }, [darkMode]);
+
+  useEffect(() => {
     if (user) {
       API.get(`/cart/${user.email}`).then((res) => setCart(res.data));
       API.get(`/wishlist/${user.email}`).then((res) => setWishlist(res.data));

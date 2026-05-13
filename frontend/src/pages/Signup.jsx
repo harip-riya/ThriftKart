@@ -32,7 +32,13 @@ function Signup() {
         setError(res.data.error);
         return;
       }
-      login({ name: form.name, email: form.email, phone: form.phone, role: form.role });
+      login({ 
+        user_id: res.data.user_id, 
+        name: form.name, 
+        email: form.email, 
+        phone: form.phone, 
+        role: form.role 
+      });
       toast.success("Account created successfully!");
       navigate("/home");
     } catch {

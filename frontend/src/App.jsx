@@ -22,6 +22,13 @@ import Orders from "./pages/Orders";
 import MyListings from "./pages/MyListings";
 import Offers from "./pages/Offers";
 
+// Admin Module
+import AdminLogin from "./admin/AdminLogin";
+import AdminDashboard from "./admin/AdminDashboard";
+import AdminUsers from "./admin/AdminUsers";
+import AdminProducts from "./admin/AdminProducts";
+import AdminReports from "./admin/AdminReports";
+
 function App() {
   const { darkMode } = useAuth();
   return (
@@ -69,7 +76,13 @@ function App() {
           <Route path="/orders" element={<Orders />} />
           <Route path="/my-listings" element={<MyListings />} />
           <Route path="/offers" element={<Offers />} />
-          <Route path="/admin" element={<Admin />} />
+          
+          {/* Admin Routes */}
+          <Route path="/admin/login" element={<AdminLogin />} />
+          <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/admin/users" element={<AdminUsers />} />
+          <Route path="/admin/products" element={<AdminProducts />} />
+          <Route path="/admin/reports" element={<AdminReports />} />
         </Routes>
       </BrowserRouter>
     </div>

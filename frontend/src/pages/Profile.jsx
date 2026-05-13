@@ -1,30 +1,59 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import Navbar from "../components/Navbar";
 import { useAuth } from "../context/AuthContext";
 import API from "../api/api";
+import { toast } from "react-hot-toast";
 
 export default function Profile() {
   const navigate = useNavigate();
-  const { user, wishlist, darkMode } = useAuth();
+  const location = useLocation();
+  const { user: currentUser, darkMode } = useAuth();
   const dk = darkMode;
 
+  // Check if viewing someone else's profile via query params (?email=...)
+  const params = new URLSearchParams(location.search);
+  const viewEmail = params.get("email") || currentprofileUser?.email;
+  const isOwnProfile = viewEmail === currentprofileUser?.email;
+
+  const [profileUser, setProfileUser] = useState(null);
   const [tab, setTab] = useState("listings");
   const [listings, setListings] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (user?.email) {
-      API.get(`/products/seller/${user.email}`).then(res => {
+    if (viewEmail) {
+      // Fetch user data
+      API.get(`/users/${viewEmail}`).then(res => {
+        setProfileUser(res.data);
+      }).catch(() => setProfileUser(currentUser));
+
+      // Fetch listings
+      API.get(`/products/seller/${viewEmail}`).then(res => {
         setListings(res.data);
         setLoading(false);
       });
     }
-  }, [user]);
+  }, [viewEmail, currentUser]);
 
-  const trustScore = user?.trust_score || 0;
-  const untrustyScore = user?.untrusty_score || 0;
+  const handleReport = async () => {
+    if (!currentUser) { navigate("/login"); return; }
+    if (!window.confirm(`Report ${profileprofileUser?.name} as untrustworthy?`)) return;
+    
+    try {
+      const res = await API.post("/admin/report-seller", { seller_id: viewEmail });
+      toast.success(res.data.msg);
+      // Refresh score
+      const updated = await API.get(`/users/${viewEmail}`);
+      setProfileUser(updated.data);
+    } catch {
+      toast.error("Failed to report.");
+    }
+  };
+
+  const trustScore = profileprofileUser?.trust_score || 0;
+  const untrustyScore = profileprofileUser?.untrusty_score || 0;
   const totalReviews = trustScore + untrustyScore;
   const trustPercentage = totalReviews > 0 ? Math.round((trustScore / totalReviews) * 100) : 0;
 
@@ -42,17 +71,17 @@ export default function Profile() {
             <div className={`absolute top-0 right-0 w-64 h-64 rounded-full mix-blend-multiply filter blur-3xl opacity-20 -mr-20 -mt-20 ${dk ? "bg-teal-600 mix-blend-screen" : "bg-teal-200"}`} />
 
             <div className={`w-24 h-24 sm:w-32 sm:h-32 shrink-0 rounded-full border-4 shadow-lg flex items-center justify-center text-4xl font-bold overflow-hidden relative z-10 ${dk ? "bg-gray-700 border-gray-600 text-teal-400" : "bg-teal-50 border-white text-teal-600"}`}>
-              {user?.avatar_url ? (
+              {profileUser?.avatar_url ? (
                 <img src={`http://127.0.0.1:8000${user.avatar_url}`} alt="Avatar" className="w-full h-full object-cover" />
               ) : (
-                user?.name?.[0]?.toUpperCase() || "U"
+                profileUser?.name?.[0]?.toUpperCase() || "U"
               )}
             </div>
 
             <div className="flex-1 text-center sm:text-left relative z-10">
               <div className="flex flex-col sm:flex-row sm:items-center gap-2 mb-1">
                 <h2 className={`text-2xl font-bold ${dk ? "text-white" : "text-gray-900"}`}>
-                  {user?.store_name || user?.name || "User"}
+                  {profileUser?.store_name || profileUser?.name || "User"}
                 </h2>
                 {trustScore >= 3 && untrustyScore < 2 && (
                   <span className="inline-flex items-center gap-1 bg-blue-100 text-blue-600 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider mx-auto sm:mx-0">
@@ -62,31 +91,40 @@ export default function Profile() {
                 )}
               </div>
 
-              {user?.store_name && user?.name && (
+              {profileUser?.store_name && profileUser?.name && (
                 <p className={`text-sm mb-1 ${dk ? "text-gray-400" : "text-gray-500"}`}>
                   Managed by <span className="font-semibold">{user.name}</span>
                 </p>
               )}
 
               <div className={`flex flex-wrap items-center justify-center sm:justify-start gap-4 text-xs mt-2 ${dk ? "text-gray-400" : "text-gray-500"}`}>
-                <span className="flex items-center gap-1">✉️ {user?.email}</span>
-                {user?.location && <span className="flex items-center gap-1">📍 {user.location}</span>}
+                <span className="flex items-center gap-1">✉️ {profileUser?.email}</span>
+                {profileUser?.location && <span className="flex items-center gap-1">📍 {user.location}</span>}
                 <span className="flex items-center gap-1">🕒 Joined 2025</span>
               </div>
 
-              {user?.bio && (
+              {profileUser?.bio && (
                 <p className={`text-sm mt-4 italic max-w-xl mx-auto sm:mx-0 ${dk ? "text-gray-300" : "text-gray-600"}`}>
                   "{user.bio}"
                 </p>
               )}
             </div>
 
-            <button
-              onClick={() => navigate("/settings")}
-              className={`absolute top-4 right-4 text-xs font-semibold px-4 py-2 rounded-xl transition z-20 shadow-sm ${dk ? "bg-gray-700 text-gray-200 hover:bg-gray-600" : "bg-white text-gray-700 border border-gray-200 hover:bg-gray-50"}`}
-            >
-              Edit Profile
-            </button>
+            {isOwnProfile ? (
+              <button
+                onClick={() => navigate("/settings")}
+                className={`absolute top-4 right-4 text-xs font-semibold px-4 py-2 rounded-xl transition z-20 shadow-sm ${dk ? "bg-gray-700 text-gray-200 hover:bg-gray-600" : "bg-white text-gray-700 border border-gray-200 hover:bg-gray-50"}`}
+              >
+                Edit Profile
+              </button>
+            ) : (
+              <button
+                onClick={handleReport}
+                className="absolute top-4 right-4 text-xs font-bold px-4 py-2 rounded-xl bg-rose-500/10 text-rose-500 border border-rose-500/20 hover:bg-rose-500 hover:text-white transition z-20"
+              >
+                🚩 Report Seller
+              </button>
+            )}
           </div>
 
           {/* Tabs */}

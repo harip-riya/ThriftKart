@@ -9,11 +9,10 @@ export default function Navbar({ showBack = false }) {
 
   return (
     <nav className={`fixed top-0 left-0 right-0 z-50 backdrop-blur-xl border-b ${darkMode ? "bg-black/40 border-white/10" : "bg-white/60 border-black/10"}`}>
-      <div className="max-w-7xl mx-auto px-6 h-16 flex items-center gap-4">
+      <div className="max-w-7xl mx-auto px-6 h-20 flex items-center gap-4">
         {/* Logo */}
-        <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate("/home")}>
-          <img src="/thriftkart.png" alt="ThriftKart" className="h-8" />
-          <span className={`font-bold text-lg tracking-tight ${darkMode ? "text-white" : "text-gray-900"}`}>ThriftKart</span>
+        <div className="flex items-center cursor-pointer" onClick={() => navigate("/home")}>
+          <img src="/thriftkart.png" alt="ThriftKart" className="h-[65px] w-auto object-contain" />
         </div>
 
         {showBack && (
@@ -96,8 +95,8 @@ export default function Navbar({ showBack = false }) {
                 </button>
 
                 {profileOpen && (
-                  <div className="absolute right-0 top-12 w-52 bg-white rounded-2xl shadow-xl border border-gray-100 py-2 z-50">
-                    <div className="px-4 py-2 border-b border-gray-100">
+                  <div className={`absolute right-0 top-12 w-52 rounded-2xl shadow-xl border py-2 z-50 ${darkMode ? "bg-gray-900 border-white/10 shadow-black/50" : "bg-white border-gray-100 shadow-gray-200"}`}>
+                    <div className={`px-4 py-2 border-b ${darkMode ? "border-white/10" : "border-gray-100"}`}>
                       <p className="font-semibold text-gray-800 text-sm">{user.name}</p>
                       <p className="text-xs text-gray-400">{user.email}</p>
                     </div>
@@ -113,11 +112,19 @@ export default function Navbar({ showBack = false }) {
                       <button
                         key={item.path}
                         onClick={() => { navigate(item.path); setProfileOpen(false); }}
-                        className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition"
+                        className={`w-full text-left px-4 py-2 text-sm transition ${darkMode ? "text-gray-300 hover:bg-white/5" : "text-gray-700 hover:bg-gray-50"}`}
                       >
                         {item.label}
                       </button>
                     ))}
+                    {user?.role === "admin" && (
+                      <button
+                        onClick={() => { navigate("/admin"); setProfileOpen(false); }}
+                        className={`w-full text-left px-4 py-2 text-sm font-bold transition ${darkMode ? "text-teal-400 hover:bg-white/5" : "text-teal-600 hover:bg-teal-50"}`}
+                      >
+                        🛠️ Admin Panel
+                      </button>
+                    )}
                     <div className="border-t border-gray-100 mt-1">
                       <button
                         onClick={() => { logout(); navigate("/home"); setProfileOpen(false); }}

@@ -3,7 +3,8 @@ from database import db
 from bson import ObjectId
 from fastapi import UploadFile, File, Form
 import shutil, os
-from bson import ObjectId
+import asyncio
+import random
 
 router = APIRouter()
 
@@ -66,3 +67,27 @@ async def add_product(
     }
     await db.products.insert_one(product)
     return {"msg": "Product listed successfully"}
+
+@router.post("/products/search/image")
+async def search_by_image(image: UploadFile = File(...)):
+    os.makedirs("uploads", exist_ok=True)
+    path = f"uploads/search_{image.filename}"
+    with open(path, "wb") as f:
+        shutil.copyfileobj(image.file, f)
+        
+    # Simulate AI scanning time (1.5 seconds)
+    await asyncio.sleep(1.5)
+    
+    # Mock behavior: return up to 4 random products to simulate "visual similarity"
+    all_products = await db.products.find().to_list(100)
+    if not all_products:
+        return []
+        
+    random.shuffle(all_products)
+    results = all_products[:4]
+    
+    for p in results:
+        p["id"] = str(p["_id"])
+        del p["_id"]
+        
+    return results

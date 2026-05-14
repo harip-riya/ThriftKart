@@ -3,33 +3,36 @@ import API from "../api/api";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { toast } from "react-hot-toast";
+import { motion } from "framer-motion";
+import { User, Mail, Phone, Lock, ShieldCheck, ArrowRight, Smartphone, Laptop } from "lucide-react";
 
 function Signup() {
   const [form, setForm] = useState({ name: "", email: "", phone: "", password: "", confirm: "", role: "user" });
   const [showPassword, setShowPassword] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
-  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const { login } = useAuth();
 
-  const handleSignup = async () => {
-    setError("");
-    if (!form.name || !form.email || !form.phone || !form.password || !form.confirm) {
-      setError("Please fill in all fields.");
-      return;
-    }
+  const handleSignup = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+
     if (form.password !== form.confirm) {
-      setError("Passwords do not match. Please try again.");
+      toast.error("Passwords do not match.");
+      setLoading(false);
       return;
     }
     if (form.password.length < 6) {
-      setError("Password must be at least 6 characters.");
+      toast.error("Password must be at least 6 characters.");
+      setLoading(false);
       return;
     }
+
     try {
       const res = await API.post("/signup", { name: form.name, email: form.email, phone: form.phone, password: form.password, role: form.role });
       if (res.data.error) {
-        setError(res.data.error);
+        toast.error(res.data.error);
+        setLoading(false);
         return;
       }
       login({ 
@@ -42,205 +45,212 @@ function Signup() {
       toast.success("Account created successfully!");
       navigate("/home");
     } catch {
-      setError("Signup failed. Please try again.");
+      toast.error("Signup failed. Please try again.");
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className="flex h-screen w-full font-sans bg-gray-50">
-      {/* LEFT — Form */}
-      <div className="flex flex-col justify-center items-center w-full md:w-1/2 bg-white/80 backdrop-blur-xl px-8 md:px-16 overflow-y-auto relative z-10 shadow-2xl">
-        <div className="w-full max-w-sm py-8">
-          {/* Logo */}
-          <div className="flex items-center gap-2 mb-8">
-            <img src="/thriftkart.png" alt="ThriftKart" className="h-10" />
-            <span className="text-xl font-bold text-gray-800">ThriftKart</span>
-          </div>
+    <div className="min-h-screen w-full bg-mesh flex items-center justify-center p-6 relative overflow-hidden font-sans">
+      {/* Background Blobs */}
+      <motion.div 
+        animate={{ scale: [1, 1.2, 1], opacity: [0.3, 0.5, 0.3] }}
+        transition={{ duration: 15, repeat: Infinity }}
+        className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-indigo-500/10 rounded-full blur-[120px] pointer-events-none" 
+      />
+      <motion.div 
+        animate={{ scale: [1, 1.3, 1], opacity: [0.2, 0.4, 0.2] }}
+        transition={{ duration: 20, repeat: Infinity }}
+        className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-teal-500/10 rounded-full blur-[150px] pointer-events-none" 
+      />
 
-          <h1 className="text-3xl font-bold text-gray-900 mb-1">Create account</h1>
-          <p className="text-gray-500 text-sm mb-6">
-            Join thousands buying &amp; selling electronics on ThriftKart.
-          </p>
-
-          {/* Role selection removed, everyone is a user by default */}
-
-          {/* Error */}
-          {error && (
-            <div className="mb-4 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-600 text-sm">
-              {error}
+      <motion.div
+        initial={{ opacity: 0, y: 40 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 bg-white/40 dark:bg-white/5 backdrop-blur-3xl border border-white/20 dark:border-white/10 rounded-[3rem] shadow-2xl overflow-hidden relative z-10"
+      >
+        {/* Left Side: Info (Hidden on Mobile) */}
+        <div className="hidden lg:flex lg:col-span-5 flex-col justify-between p-12 bg-gradient-to-br from-indigo-500/10 via-transparent to-teal-500/10 border-r border-white/10 relative overflow-hidden">
+          <div className="relative z-10">
+            <div className="flex items-center gap-3 mb-10">
+              <div className="w-12 h-12 bg-gradient-to-br from-indigo-500 to-teal-400 rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                <ShieldCheck className="text-white" size={28} />
+              </div>
+              <span className="text-2xl font-black tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-indigo-500 to-teal-500">
+                THRIFTKART
+              </span>
             </div>
-          )}
 
-          {/* Name */}
-          <div className="mb-4">
-            <label className="block text-xs font-semibold text-gray-500 uppercase mb-1">
-              Full Name
-            </label>
-            <input
-              type="text"
-              placeholder="John Doe"
-              value={form.name}
-              className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50/50 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:bg-white transition-all shadow-sm"
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-            />
-          </div>
-
-          {/* Email */}
-          <div className="mb-4">
-            <label className="block text-xs font-semibold text-gray-500 uppercase mb-1">
-              Email Address
-            </label>
-            <input
-              type="email"
-              placeholder="name@example.com"
-              value={form.email}
-              className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50/50 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:bg-white transition-all shadow-sm"
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
-            />
-          </div>
-
-          {/* Phone */}
-          <div className="mb-4">
-            <label className="block text-xs font-semibold text-gray-500 uppercase mb-1">
-              Phone Number
-            </label>
-            <input
-              type="tel"
-              placeholder="+91 9876543210"
-              value={form.phone}
-              className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50/50 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:bg-white transition-all shadow-sm"
-              onChange={(e) => setForm({ ...form, phone: e.target.value })}
-            />
-          </div>
-
-
-          {/* Password */}
-          <div className="mb-4">
-            <label className="block text-xs font-semibold text-gray-500 uppercase mb-1">
-              Password
-            </label>
-            <div className="relative">
-              <input
-                type={showPassword ? "text" : "password"}
-                placeholder="Min. 6 characters"
-                value={form.password}
-                className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50/50 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:bg-white transition-all shadow-sm pr-12"
-                onChange={(e) => setForm({ ...form, password: e.target.value })}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs"
-              >
-                {showPassword ? "Hide" : "Show"}
-              </button>
+            <h2 className="text-4xl font-black tracking-tight leading-tight mb-6">
+              Join the <br />
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-500 to-teal-500">
+                Smartest Community
+              </span>
+            </h2>
+            
+            <div className="space-y-6 mt-10">
+              <div className="flex items-start gap-4">
+                <div className="w-10 h-10 rounded-xl bg-indigo-500/10 flex items-center justify-center flex-shrink-0">
+                  <Smartphone size={20} className="text-indigo-500" />
+                </div>
+                <div>
+                  <p className="font-black text-sm uppercase tracking-wider mb-1">List Gadgets</p>
+                  <p className="text-xs text-gray-500 font-medium leading-relaxed">Put your old electronics in front of thousands of buyers instantly.</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-4">
+                <div className="w-10 h-10 rounded-xl bg-teal-500/10 flex items-center justify-center flex-shrink-0">
+                  <Laptop size={20} className="text-teal-500" />
+                </div>
+                <div>
+                  <p className="font-black text-sm uppercase tracking-wider mb-1">Best Value</p>
+                  <p className="text-xs text-gray-500 font-medium leading-relaxed">Our verified marketplace ensures you get the fair price for your premium tech.</p>
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* Confirm Password */}
-          <div className="mb-6">
-            <label className="block text-xs font-semibold text-gray-500 uppercase mb-1">
-              Confirm Password
-            </label>
-            <div className="relative">
-              <input
-                type={showConfirm ? "text" : "password"}
-                placeholder="Re-enter password"
-                value={form.confirm}
-                className={`w-full px-4 py-3 rounded-xl border bg-gray-50/50 text-sm focus:outline-none focus:ring-2 focus:bg-white transition-all shadow-sm pr-12 ${
-                  form.confirm && form.password !== form.confirm
-                    ? "border-red-300 focus:ring-red-300"
-                    : "border-gray-200 focus:ring-indigo-400"
-                }`}
-                onChange={(e) => setForm({ ...form, confirm: e.target.value })}
-              />
-              <button
-                type="button"
-                onClick={() => setShowConfirm(!showConfirm)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs"
-              >
-                {showConfirm ? "Hide" : "Show"}
-              </button>
+          <div className="relative z-10 pt-10 border-t border-white/10">
+            <p className="text-xs font-black text-gray-400 uppercase tracking-widest mb-4">Secured Platform</p>
+            <div className="flex items-center gap-4 grayscale opacity-50">
+               <ShieldCheck size={24} />
+               <div className="h-4 w-px bg-white/20" />
+               <p className="text-[10px] font-black uppercase">Verified SSL</p>
             </div>
-            {form.confirm && form.password !== form.confirm && (
-              <p className="text-xs text-red-500 mt-1">Passwords do not match</p>
-            )}
-          </div>
-
-          {/* Signup Button */}
-          <button
-            onClick={handleSignup}
-            className="w-full bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 text-white py-3.5 rounded-xl font-bold text-sm transition-all shadow-lg shadow-indigo-200 transform hover:-translate-y-0.5"
-          >
-            Create Account
-          </button>
-
-          {/* Login Link */}
-          <p className="text-center text-sm text-gray-500 mt-6">
-            Already have an account?{" "}
-            <span
-              onClick={() => navigate("/login")}
-              className="text-indigo-600 font-semibold cursor-pointer hover:underline"
-            >
-              Login
-            </span>
-          </p>
-        </div>
-      </div>
-
-      {/* RIGHT — Visual */}
-      <div className="hidden md:flex flex-col justify-center items-center w-1/2 bg-gradient-to-br from-indigo-50 via-white to-slate-100 px-12 relative overflow-hidden">
-        {/* Background shapes for premium feel */}
-        <div className="absolute top-0 right-0 -translate-y-12 translate-x-12 w-96 h-96 bg-indigo-100 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob"></div>
-        <div className="absolute bottom-0 left-0 translate-y-12 -translate-x-12 w-72 h-72 bg-teal-100 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob animation-delay-2000"></div>
-
-        <div className="text-center max-w-sm relative z-10">
-          {/* Illustration */}
-          <div className="mb-8 flex justify-center">
-            <svg viewBox="0 0 320 280" className="w-72 h-auto" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <circle cx="160" cy="140" r="120" fill="#e0e7ff" opacity="0.5"/>
-              {/* Box / package */}
-              <rect x="90" y="130" width="140" height="100" rx="8" fill="#ffffff" stroke="#6366f1" strokeWidth="2"/>
-              <rect x="90" y="130" width="140" height="30" rx="8" fill="#6366f1"/>
-              <line x1="160" y1="130" x2="160" y2="230" stroke="#6366f1" strokeWidth="2"/>
-              <line x1="90" y1="160" x2="230" y2="160" stroke="#6366f1" strokeWidth="2"/>
-              {/* Ribbon */}
-              <path d="M140 130 Q160 115 180 130" stroke="#a5b4fc" strokeWidth="3" fill="none"/>
-              {/* Phone inside */}
-              <rect x="130" y="168" width="30" height="50" rx="5" fill="#eef2ff" stroke="#6366f1" strokeWidth="1.5"/>
-              <rect x="134" y="173" width="22" height="36" rx="2" fill="#e0e7ff"/>
-              {/* Laptop beside */}
-              <rect x="170" y="175" width="45" height="30" rx="4" fill="#eef2ff" stroke="#6366f1" strokeWidth="1.5"/>
-              <rect x="165" y="205" width="55" height="5" rx="2" fill="#a5b4fc"/>
-              {/* Stars */}
-              <circle cx="80" cy="120" r="5" fill="#fbbf24"/>
-              <circle cx="250" cy="115" r="4" fill="#34d399" opacity="0.8"/>
-              <circle cx="240" cy="200" r="3" fill="#fbbf24" opacity="0.6"/>
-              <circle cx="75" cy="190" r="3" fill="#10b981" opacity="0.5"/>
-            </svg>
-          </div>
-
-          <h2 className="text-2xl font-bold text-gray-800 mb-3">
-            Start Selling Today
-          </h2>
-          <p className="text-gray-500 text-sm leading-relaxed">
-            List your old gadgets in minutes and reach thousands of buyers. Safe, simple, and completely free to join.
-          </p>
-
-          {/* Features */}
-          <div className="mt-8 space-y-3 text-left">
-            {[
-              "✅  Free to list your electronics",
-              "🔒  Secure &amp; verified transactions",
-              "📦  Sell phones, laptops, tablets &amp; more",
-            ].map((item, i) => (
-              <p key={i} className="text-sm text-gray-600" dangerouslySetInnerHTML={{ __html: item }} />
-            ))}
           </div>
         </div>
-      </div>
+
+        {/* Right Side: Signup Form */}
+        <div className="lg:col-span-7 p-8 md:p-12 lg:p-16 flex flex-col justify-center overflow-y-auto max-h-[90vh] scrollbar-hide">
+          <div className="max-w-md mx-auto w-full">
+            <div className="mb-8">
+              <h1 className="text-3xl font-black tracking-tight mb-2">Create Account</h1>
+              <p className="text-gray-500 font-medium text-sm">Join ThriftKart and start trading electronics today</p>
+            </div>
+
+            <form onSubmit={handleSignup} className="space-y-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div className="space-y-2">
+                  <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Full Name</label>
+                  <div className="relative group">
+                    <User className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-indigo-500 transition-colors" size={18} />
+                    <input
+                      type="text"
+                      required
+                      placeholder="John Doe"
+                      value={form.name}
+                      onChange={(e) => setForm({ ...form, name: e.target.value })}
+                      className="w-full bg-white/40 dark:bg-white/5 backdrop-blur-xl border border-white/20 dark:border-white/10 rounded-2xl py-3.5 pl-11 pr-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Phone Number</label>
+                  <div className="relative group">
+                    <Phone className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-teal-500 transition-colors" size={18} />
+                    <input
+                      type="tel"
+                      required
+                      placeholder="+91 987..."
+                      value={form.phone}
+                      onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                      className="w-full bg-white/40 dark:bg-white/5 backdrop-blur-xl border border-white/20 dark:border-white/10 rounded-2xl py-3.5 pl-11 pr-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500/50 transition-all"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Email Address</label>
+                <div className="relative group">
+                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-indigo-500 transition-colors" size={18} />
+                  <input
+                    type="email"
+                    required
+                    placeholder="john@example.com"
+                    value={form.email}
+                    onChange={(e) => setForm({ ...form, email: e.target.value })}
+                    className="w-full bg-white/40 dark:bg-white/5 backdrop-blur-xl border border-white/20 dark:border-white/10 rounded-2xl py-3.5 pl-11 pr-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div className="space-y-2">
+                  <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Password</label>
+                  <div className="relative group">
+                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-indigo-500 transition-colors" size={18} />
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      required
+                      placeholder="••••••••"
+                      value={form.password}
+                      onChange={(e) => setForm({ ...form, password: e.target.value })}
+                      className="w-full bg-white/40 dark:bg-white/5 backdrop-blur-xl border border-white/20 dark:border-white/10 rounded-2xl py-3.5 pl-11 pr-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Confirm</label>
+                  <div className="relative group">
+                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-teal-500 transition-colors" size={18} />
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      required
+                      placeholder="••••••••"
+                      value={form.confirm}
+                      onChange={(e) => setForm({ ...form, confirm: e.target.value })}
+                      className={`w-full bg-white/40 dark:bg-white/5 backdrop-blur-xl border ${form.confirm && form.password !== form.confirm ? 'border-rose-500/50' : 'border-white/20 dark:border-white/10'} rounded-2xl py-3.5 pl-11 pr-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500/50 transition-all`}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <motion.button
+                whileHover={{ scale: 1.01 }}
+                whileTap={{ scale: 0.98 }}
+                disabled={loading}
+                type="submit"
+                className="w-full bg-gradient-to-r from-indigo-500 to-teal-500 hover:from-indigo-400 hover:to-teal-400 text-white py-4 rounded-2xl font-black text-xs uppercase tracking-[0.2em] shadow-xl shadow-indigo-500/20 flex items-center justify-center gap-3 transition-all disabled:opacity-50 mt-4"
+              >
+                {loading ? "Creating Account..." : "Join the Future"}
+                {!loading && <ArrowRight size={18} />}
+              </motion.button>
+            </form>
+
+            <div className="my-8 flex items-center gap-4">
+              <div className="flex-1 h-px bg-white/10" />
+              <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Or Signup with</span>
+              <div className="flex-1 h-px bg-white/10" />
+            </div>
+
+            <div className="grid grid-cols-3 gap-4 mb-8">
+              {[ { label: "Google", letter: "G" }, { label: "Github", letter: "GH" }, { label: "Meta", letter: "M" } ].map((social, i) => (
+                <button key={i} className="flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-2xl bg-white/40 dark:bg-white/5 border border-white/20 dark:border-white/10 hover:bg-white/60 dark:hover:bg-white/10 transition-all group">
+                  <span className="text-gray-500 group-hover:text-indigo-500 transition-colors font-black text-sm">{social.letter}</span>
+                  <span className="text-[7px] font-black uppercase tracking-widest text-gray-400">{social.label}</span>
+                </button>
+              ))}
+            </div>
+
+            <p className="text-center text-sm font-medium text-gray-500">
+              Already a member?{" "}
+              <button 
+                onClick={() => navigate("/login")} 
+                className="text-indigo-500 font-black uppercase tracking-widest hover:text-teal-500 transition-colors text-xs"
+              >
+                Sign In
+              </button>
+            </p>
+          </div>
+        </div>
+      </motion.div>
     </div>
   );
 }
 
 export default Signup;
+

@@ -50,7 +50,7 @@ export default function AdminProducts() {
             <h1 className="text-2xl font-bold">Product Catalog</h1>
             <p className="text-sm text-gray-500">Monitor and remove inappropriate listings</p>
           </div>
-          
+
           <div className="relative w-full md:w-80">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
             <input
@@ -86,7 +86,7 @@ export default function AdminProducts() {
                   </tr>
                 ) : (
                   products.map((product) => (
-                    <tr key={product.id} className="hover:bg-gray-50 dark:hover:bg-white/5 transition-colors">
+                    <tr key={product._id} className="hover:bg-gray-50 dark:hover:bg-white/5 transition-colors">
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
                           <div className="w-12 h-12 rounded-xl bg-gray-100 dark:bg-white/5 overflow-hidden flex items-center justify-center">
@@ -122,14 +122,14 @@ export default function AdminProducts() {
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-2">
                           <button
-                            onClick={() => window.open(`/product/${product.id}`, '_blank')}
+                            onClick={() => window.open(`/product/${product._id}`, '_blank')}
                             className="p-2 rounded-lg bg-gray-100 dark:bg-white/10 text-gray-500 hover:text-teal-500 transition-colors"
                             title="View Product"
                           >
                             <ExternalLink size={16} />
                           </button>
                           <button
-                            onClick={() => handleDelete(product.id, product.title)}
+                            onClick={() => handleDelete(product._id, product.title)}
                             className="p-2 rounded-lg bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white transition-all"
                             title="Delete Product"
                           >

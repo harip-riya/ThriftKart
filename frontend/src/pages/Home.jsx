@@ -17,8 +17,6 @@ const categories = [
   { label: "TVs", icon: Tv },
 ];
 
-export const products = []; // kept for import compatibility
-
 const floatingCards = [
   { title: "iPhone 14", price: "₹58k", icon: "📱", rotate: "-6deg", left: "5%", top: "5%" },
   { title: "MacBook Pro", price: "₹75k", icon: "💻", rotate: "5deg", left: "38%", top: "20%" },
@@ -46,29 +44,29 @@ function CameraModal({ onClose, dark, onImageUpload, isScanning }) {
         onClick={(e) => e.stopPropagation()}
       >
         {isScanning && (
-           <div className="absolute inset-0 bg-teal-500/10 backdrop-blur-md z-10 flex flex-col items-center justify-center">
-             <motion.div
-               animate={{ scale: [1, 1.2, 1], rotate: [0, 180, 360] }}
-               transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-               className="w-16 h-16 rounded-full border-4 border-t-teal-500 border-r-emerald-500 border-b-transparent border-l-transparent mb-4"
-             />
-             <p className={`font-bold animate-pulse text-lg ${dark ? "text-white" : "text-gray-800"}`}>Scanning Image...</p>
-             <p className="text-sm font-medium text-teal-600 mt-2">AI is finding the best matches</p>
-           </div>
+          <div className="absolute inset-0 bg-teal-500/10 backdrop-blur-md z-10 flex flex-col items-center justify-center">
+            <motion.div
+              animate={{ scale: [1, 1.2, 1], rotate: [0, 180, 360] }}
+              transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+              className="w-16 h-16 rounded-full border-4 border-t-teal-500 border-r-emerald-500 border-b-transparent border-l-transparent mb-4"
+            />
+            <p className={`font-bold animate-pulse text-lg ${dark ? "text-white" : "text-gray-800"}`}>Scanning Image...</p>
+            <p className="text-sm font-medium text-teal-600 mt-2">AI is finding the best matches</p>
+          </div>
         )}
 
         <h3 className={`text-xl font-bold mb-2 ${dark ? "text-white" : "text-gray-800"}`}>Visual Search</h3>
         <p className="text-sm text-gray-400 mb-6">Find exactly what you're looking for with just a photo.</p>
-        
+
         <input type="file" accept="image/*" ref={fileInputRef} onChange={handleFileChange} className="hidden" />
 
         <div className="space-y-4">
           <button onClick={() => fileInputRef.current?.click()} disabled={isScanning} className={`w-full flex items-center gap-4 px-5 py-4 rounded-2xl border transition-all duration-300 text-sm font-semibold group ${dark ? "border-gray-600/50 text-gray-200 hover:border-teal-400/50 hover:bg-teal-900/20 hover:shadow-[0_0_15px_rgba(20,184,166,0.15)]" : "border-gray-200 text-gray-700 hover:border-teal-400/50 hover:bg-teal-50 hover:shadow-lg hover:shadow-teal-100/50"}`}>
-            <span className="text-2xl group-hover:scale-110 group-hover:-rotate-12 transition-transform duration-300">🖼️</span> 
+            <span className="text-2xl group-hover:scale-110 group-hover:-rotate-12 transition-transform duration-300">🖼️</span>
             Upload from Gallery
           </button>
           <button disabled={isScanning} className={`w-full flex items-center gap-4 px-5 py-4 rounded-2xl border transition-all duration-300 text-sm font-semibold group ${dark ? "border-gray-600/50 text-gray-200 hover:border-teal-400/50 hover:bg-teal-900/20 hover:shadow-[0_0_15px_rgba(20,184,166,0.15)]" : "border-gray-200 text-gray-700 hover:border-teal-400/50 hover:bg-teal-50 hover:shadow-lg hover:shadow-teal-100/50"}`}>
-            <span className="text-2xl group-hover:scale-110 group-hover:rotate-12 transition-transform duration-300">📸</span> 
+            <span className="text-2xl group-hover:scale-110 group-hover:rotate-12 transition-transform duration-300">📸</span>
             Take a Photo
           </button>
         </div>
@@ -208,20 +206,19 @@ export default function Home() {
             <button className={`w-8 h-8 rounded-full flex items-center justify-center transition ${dk ? "bg-gray-800 text-gray-400 hover:bg-gray-700 hover:text-white" : "bg-white text-gray-400 border border-gray-200 hover:bg-gray-50 hover:text-gray-600"}`}>→</button>
           </div>
         </div>
-        
+
         <div className="flex gap-4 overflow-x-auto pb-6 scrollbar-hide snap-x">
           <button
             onClick={() => setActiveCategory("All")}
-            className={`shrink-0 w-32 h-36 rounded-[24px] flex flex-col items-center justify-center gap-3 transition-all duration-300 snap-center relative overflow-hidden group ${
-              activeCategory === "All"
+            className={`shrink-0 w-32 h-36 rounded-[24px] flex flex-col items-center justify-center gap-3 transition-all duration-300 snap-center relative overflow-hidden group ${activeCategory === "All"
                 ? "bg-gradient-to-br from-indigo-500 to-teal-400 text-white shadow-lg shadow-teal-500/30 scale-105 border-0"
                 : dk
-                ? "bg-gray-800/80 border border-gray-700 text-gray-300 hover:bg-gray-750 hover:border-teal-500/50 hover:shadow-[0_0_20px_rgba(20,184,166,0.15)]"
-                : "bg-white border border-gray-100 text-gray-600 hover:border-teal-400 hover:shadow-xl hover:shadow-teal-100/50"
-            }`}
+                  ? "bg-gray-800/80 border border-gray-700 text-gray-300 hover:bg-gray-750 hover:border-teal-500/50 hover:shadow-[0_0_20px_rgba(20,184,166,0.15)]"
+                  : "bg-white border border-gray-100 text-gray-600 hover:border-teal-400 hover:shadow-xl hover:shadow-teal-100/50"
+              }`}
           >
             {activeCategory === "All" && <div className="absolute inset-0 bg-white/20 mix-blend-overlay"></div>}
-            <motion.div 
+            <motion.div
               whileHover={{ rotate: [-5, 5, -5, 5, 0], scale: 1.15 }}
               transition={{ duration: 0.5 }}
               className={`w-14 h-14 rounded-2xl flex items-center justify-center transition-colors duration-300 ${activeCategory === "All" ? "bg-white/20 backdrop-blur-md" : dk ? "bg-gray-700/50" : "bg-gray-50"}`}
@@ -235,19 +232,18 @@ export default function Home() {
             <button
               key={c.label}
               onClick={() => setActiveCategory(c.label)}
-              className={`shrink-0 w-32 h-36 rounded-[24px] flex flex-col items-center justify-center gap-3 transition-all duration-300 snap-center relative overflow-hidden group ${
-                activeCategory === c.label
+              className={`shrink-0 w-32 h-36 rounded-[24px] flex flex-col items-center justify-center gap-3 transition-all duration-300 snap-center relative overflow-hidden group ${activeCategory === c.label
                   ? "bg-gradient-to-br from-indigo-500 to-teal-400 text-white shadow-lg shadow-teal-500/30 scale-105 border-0"
                   : dk
-                  ? "bg-gray-800/80 border border-gray-700 text-gray-300 hover:bg-gray-750 hover:border-teal-500/50 hover:shadow-[0_0_20px_rgba(20,184,166,0.15)]"
-                  : "bg-white border border-gray-100 text-gray-600 hover:border-teal-400 hover:shadow-xl hover:shadow-teal-100/50"
-              }`}
+                    ? "bg-gray-800/80 border border-gray-700 text-gray-300 hover:bg-gray-750 hover:border-teal-500/50 hover:shadow-[0_0_20px_rgba(20,184,166,0.15)]"
+                    : "bg-white border border-gray-100 text-gray-600 hover:border-teal-400 hover:shadow-xl hover:shadow-teal-100/50"
+                }`}
             >
               {activeCategory === c.label && <div className="absolute inset-0 bg-white/20 mix-blend-overlay"></div>}
               {/* Background gradient on hover */}
               <div className={`absolute inset-0 opacity-0 group-hover:opacity-10 transition-opacity duration-500 bg-gradient-to-t ${dk ? "from-teal-400" : "from-teal-600"} to-transparent`}></div>
-              
-              <motion.div 
+
+              <motion.div
                 whileHover={{ y: -5, scale: 1.15, rotate: [0, -10, 10, -10, 0] }}
                 transition={{ duration: 0.5 }}
                 className={`w-14 h-14 rounded-2xl flex items-center justify-center transition-colors duration-300 ${activeCategory === c.label ? "bg-white/20 backdrop-blur-md" : dk ? "bg-gray-700/50" : "bg-gray-50"}`}
@@ -313,14 +309,13 @@ export default function Home() {
                   )}
                   {/* Overlay gradient */}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/0 to-black/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-10" />
-                  
+
                   {/* Condition Badge */}
                   <div className="absolute top-4 left-4 z-20">
-                    <span className={`text-[11px] font-bold tracking-wider uppercase px-3 py-1.5 rounded-full backdrop-blur-md shadow-sm border ${
-                      product.condition === 'Like New' ? 'bg-emerald-500/90 text-white border-emerald-400/50' : 
-                      product.condition === 'Good' ? 'bg-blue-500/90 text-white border-blue-400/50' : 
-                      'bg-white/90 text-gray-800 border-white/50 dark:bg-gray-900/90 dark:text-gray-200 dark:border-gray-700/50'
-                    }`}>
+                    <span className={`text-[11px] font-bold tracking-wider uppercase px-3 py-1.5 rounded-full backdrop-blur-md shadow-sm border ${product.condition === 'Like New' ? 'bg-emerald-500/90 text-white border-emerald-400/50' :
+                        product.condition === 'Good' ? 'bg-blue-500/90 text-white border-blue-400/50' :
+                          'bg-white/90 text-gray-800 border-white/50 dark:bg-gray-900/90 dark:text-gray-200 dark:border-gray-700/50'
+                      }`}>
                       {product.condition}
                     </span>
                   </div>
@@ -334,20 +329,20 @@ export default function Home() {
                     </span>
                   </button>
                 </div>
-                
+
                 <div className="p-6 flex flex-col flex-1">
                   <div className="flex-1">
                     <h3 className={`font-bold text-lg leading-tight mb-2 line-clamp-2 transition-colors duration-300 ${dk ? "text-white group-hover:text-teal-400" : "text-gray-900 group-hover:text-teal-600"}`}>
                       {product.title}
                     </h3>
                   </div>
-                  
+
                   <div className="mt-2 mb-4">
                     <span className="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-teal-500 to-emerald-500">
                       ₹{Number(product.price).toLocaleString()}
                     </span>
                   </div>
-                  
+
                   <div className={`pt-4 flex items-center justify-between text-xs font-medium border-t ${dk ? "border-gray-700/50 text-gray-400" : "border-gray-100 text-gray-500"}`}>
                     <span className="flex items-center gap-1.5">
                       <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>

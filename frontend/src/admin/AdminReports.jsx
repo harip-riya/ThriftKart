@@ -1,115 +1,233 @@
 import { useState, useEffect } from "react";
 import AdminLayout from "./AdminLayout";
-import { ShieldAlert, User, AlertTriangle, CheckCircle, Ban } from "lucide-react";
+import { ShieldAlert, Award, AlertTriangle, Ban, CheckCircle, X, RefreshCw } from "lucide-react";
 import API from "../api/api";
 import { toast } from "react-hot-toast";
 
-export default function AdminReports() {
-  const [reports, setReports] = useState([]);
-  const [loading, setLoading] = useState(true);
+const actionMeta = {
+  badge: {
+    label: "Badge Request",
+    sublabel: "Seller reached 5+ trustworthy votes",
+    icon: Award,
+    color: "bg-indigo-500",
+    badgeClass: "bg-indigo-50 text-indigo-600 border border-indigo-200",
+    approveLabel: "Grant Badge",
+    rejectLabel: "Reject",
+    approveEndpoint: (id) => `/admin/users/${id}/approve-badge`,
+    rejectEndpoint: (id) => `/admin/users/${id}/reject-badge`,
+    approveStyle: "bg-indigo-500 hover:bg-indigo-600 text-white",
+    rejectStyle: "border border-gray-200 text-gray-500 hover:bg-gray-50",
+  },
+  warn: {
+    label: "Warning Request",
+    sublabel: "Seller received multiple untrustworthy votes",
+    icon: AlertTriangle,
+    color: "bg-orange-500",
+    badgeClass: "bg-orange-50 text-orange-600 border border-orange-200",
+    approveLabel: "Issue Warning",
+    rejectLabel: "Dismiss",
+    approveEndpoint: (id) => `/admin/users/${id}/approve-warn`,
+    rejectEndpoint: (id) => `/admin/users/${id}/dismiss-action`,
+    approveStyle: "bg-orange-500 hover:bg-orange-600 text-white",
+    rejectStyle: "border border-gray-200 text-gray-500 hover:bg-gray-50",
+  },
+  ban: {
+    label: "Ban Request",
+    sublabel: "Seller hit ban threshold from untrustworthy votes",
+    icon: Ban,
+    color: "bg-rose-600",
+    badgeClass: "bg-rose-50 text-rose-600 border border-rose-200",
+    approveLabel: "Ban Seller",
+    rejectLabel: "Dismiss",
+    approveEndpoint: (id) => `/admin/users/${id}/approve-ban`,
+    rejectEndpoint: (id) => `/admin/users/${id}/dismiss-action`,
+    approveStyle: "bg-rose-600 hover:bg-rose-700 text-white",
+    rejectStyle: "border border-gray-200 text-gray-500 hover:bg-gray-50",
+  },
+};
 
-  const fetchReports = async () => {
+function PendingActionCard({ seller, onRefresh }) {
+  const meta = actionMeta[seller.pending_action];
+  if (!meta) return null;
+  const Icon = meta.icon;
+  const [loading, setLoading] = useState(false);
+
+  const handle = async (endpoint, successMsg) => {
     setLoading(true);
     try {
-      const res = await API.get("/admin/reports");
-      setReports(res.data);
-    } catch (err) {
-      toast.error("Failed to fetch reports");
+      await API.put(endpoint);
+      toast.success(successMsg);
+      onRefresh();
+    } catch {
+      toast.error("Action failed");
     } finally {
       setLoading(false);
     }
   };
 
-  useEffect(() => {
-    fetchReports();
-  }, []);
+  return (
+    <div className="bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 p-5 rounded-[24px] flex flex-col md:flex-row md:items-center justify-between gap-4 hover:shadow-md transition-all">
+      <div className="flex items-center gap-4">
+        <div className={`w-12 h-12 ${meta.color} rounded-2xl flex items-center justify-center text-white shadow-md flex-shrink-0`}>
+          <Icon size={22} />
+        </div>
+        <div>
+          <div className="flex items-center gap-2 flex-wrap mb-1">
+            <p className="font-bold text-sm">{seller.name}</p>
+            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${meta.badgeClass}`}>{meta.label}</span>
+            {seller.trusted_badge && (
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-600 border border-indigo-200">🏅 Badged</span>
+            )}
+          </div>
+          <p className="text-xs text-gray-400">{seller.email}</p>
+          <p className="text-xs text-gray-400 mt-0.5">{meta.sublabel}</p>
+          <div className="flex gap-3 mt-2 text-xs">
+            <span className="text-emerald-600 font-semibold">👍 {seller.trust_score || 0} trustworthy</span>
+            <span className="text-rose-500 font-semibold">👎 {seller.untrusty_score || 0} untrustworthy</span>
+            {(seller.warning_count || 0) > 0 && (
+              <span className="text-orange-500 font-semibold">⚠️ {seller.warning_count} warnings</span>
+            )}
+          </div>
+        </div>
+      </div>
+      <div className="flex gap-2 flex-shrink-0">
+        <button
+          disabled={loading}
+          onClick={() => handle(meta.rejectEndpoint(seller._id), "Action dismissed")}
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition disabled:opacity-50 ${meta.rejectStyle}`}
+        >
+          <span className="flex items-center gap-1"><X size={12} /> {meta.rejectLabel}</span>
+        </button>
+        <button
+          disabled={loading}
+          onClick={() => handle(meta.approveEndpoint(seller._id), meta.approveLabel + " successful!")}
+          className={`px-5 py-2 rounded-xl text-xs font-bold transition disabled:opacity-50 shadow-md ${meta.approveStyle}`}
+        >
+          <span className="flex items-center gap-1"><CheckCircle size={12} /> {meta.approveLabel}</span>
+        </button>
+      </div>
+    </div>
+  );
+}
 
-  const handleAction = async (user, action) => {
-    const isBan = action === 'ban';
-    if (!window.confirm(`${isBan ? 'Ban' : 'Reset reports for'} ${user.name}?`)) return;
+export default function AdminReports() {
+  const [pendingActions, setPendingActions] = useState([]);
+  const [reports, setReports] = useState([]);
+  const [loading, setLoading] = useState(true);
 
+  const fetchAll = async () => {
+    setLoading(true);
     try {
-      if (isBan) {
-        await API.patch(`/admin/users/${user.id}/ban`, { banned: true });
-        toast.success("Seller banned");
-      } else {
-        // Just reset scores
-        await API.patch(`/admin/users/${user.id}/ban`, { banned: false }); // Ensure they are unbanned
-        // Logic for resetting score would go here if backend had the endpoint, 
-        // for now we use toggle_ban with false which also ensures they can login.
-        toast.success("Reports cleared (Status: Active)");
-      }
-      fetchReports();
-    } catch (err) {
-      toast.error("Action failed");
+      const [pendingRes, reportsRes] = await Promise.all([
+        API.get("/admin/pending-actions"),
+        API.get("/admin/reports"),
+      ]);
+      setPendingActions(pendingRes.data);
+      setReports(reportsRes.data.filter((r) => !r.pending_action));
+    } catch {
+      toast.error("Failed to fetch data");
+    } finally {
+      setLoading(false);
     }
+  };
+
+  useEffect(() => { fetchAll(); }, []);
+
+  const handleBanAction = async (seller, action) => {
+    if (!window.confirm(`${action === "ban" ? "Ban" : "Clear reports for"} ${seller.name}?`)) return;
+    try {
+      const endpoint = action === "ban" ? `/admin/users/${seller._id}/ban` : `/admin/users/${seller._id}/clear-reports`;
+      await API.put(endpoint);
+      toast.success(action === "ban" ? "Banned" : "Reports cleared");
+      fetchAll();
+    } catch { toast.error("Action failed"); }
   };
 
   return (
     <AdminLayout>
-      <div className="space-y-6">
+      <div className="space-y-8">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold flex items-center gap-2">
               Safety & Moderation
-              <span className="bg-rose-500 text-white text-[10px] px-2 py-0.5 rounded-full">{reports.length}</span>
+              {pendingActions.length > 0 && (
+                <span className="bg-rose-500 text-white text-[10px] px-2 py-0.5 rounded-full">{pendingActions.length} pending</span>
+              )}
             </h1>
-            <p className="text-sm text-gray-500">Sellers with high untrustworthy scores requiring review</p>
+            <p className="text-sm text-gray-500">Review pending badge requests, warnings, and bans</p>
           </div>
+          <button onClick={fetchAll} className="flex items-center gap-2 px-4 py-2 rounded-xl border border-gray-200 dark:border-white/10 text-sm font-semibold hover:bg-gray-50 dark:hover:bg-white/5 transition">
+            <RefreshCw size={16} /> Refresh
+          </button>
         </div>
 
-        <div className="grid grid-cols-1 gap-4">
+        {/* Pending Approvals */}
+        <div>
+          <h2 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-3">Pending Approvals</h2>
           {loading ? (
-            <div className="py-12 text-center text-gray-500">Loading reports...</div>
-          ) : reports.length === 0 ? (
-            <div className="bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-[32px] p-12 text-center">
-              <div className="w-16 h-16 bg-emerald-500/10 text-emerald-500 rounded-full flex items-center justify-center mx-auto mb-4">
-                <CheckCircle size={32} />
+            <div className="py-8 text-center text-gray-400">Loading...</div>
+          ) : pendingActions.length === 0 ? (
+            <div className="bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-[24px] p-8 text-center">
+              <div className="w-12 h-12 bg-emerald-500/10 text-emerald-500 rounded-full flex items-center justify-center mx-auto mb-3">
+                <CheckCircle size={24} />
               </div>
-              <h3 className="font-bold text-lg mb-1">All Clear!</h3>
-              <p className="text-sm text-gray-500">No sellers currently have active reports against them.</p>
+              <p className="font-semibold text-sm mb-1">All clear!</p>
+              <p className="text-xs text-gray-500">No pending badge, warning, or ban requests.</p>
             </div>
           ) : (
-            reports.map((seller) => (
-              <div key={seller.id} className="bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 p-6 rounded-[32px] flex flex-col md:flex-row md:items-center justify-between gap-6 hover:shadow-lg transition-all">
-                <div className="flex items-center gap-4">
-                  <div className={`w-14 h-14 rounded-2xl flex items-center justify-center shadow-lg ${
-                    seller.untrusty_score >= 5 ? "bg-rose-500 text-white shadow-rose-500/20" : "bg-orange-500 text-white shadow-orange-500/20"
-                  }`}>
-                    <ShieldAlert size={28} />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-bold text-lg">{seller.name}</h3>
-                      {seller.is_banned && <span className="text-[10px] bg-rose-500/10 text-rose-500 border border-rose-500/20 px-2 py-0.5 rounded-full font-bold">AUTO-BANNED</span>}
-                    </div>
-                    <div className="flex items-center gap-4 mt-1">
-                      <p className="text-sm text-gray-500 flex items-center gap-1"><User size={14} /> {seller.email}</p>
-                      <p className="text-sm font-bold text-rose-500 flex items-center gap-1">
-                        <AlertTriangle size={14} /> {seller.untrusty_score} reports received
-                      </p>
-                    </div>
-                  </div>
-                </div>
+            <div className="space-y-3">
+              {pendingActions.map((seller) => (
+                <PendingActionCard key={seller._id} seller={seller} onRefresh={fetchAll} />
+              ))}
+            </div>
+          )}
+        </div>
 
-                <div className="flex items-center gap-3">
-                  {!seller.is_banned && (
-                    <button
-                      onClick={() => handleAction(seller, 'ban')}
-                      className="flex-1 md:flex-none px-6 py-3 bg-rose-500 hover:bg-rose-600 text-white text-sm font-bold rounded-2xl transition-all shadow-lg shadow-rose-500/20 flex items-center justify-center gap-2"
-                    >
-                      <Ban size={18} /> Ban Permanently
+        {/* Flagged Sellers */}
+        <div>
+          <h2 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-3">
+            Flagged Sellers
+            <span className="ml-2 text-gray-400 font-normal normal-case">(untrustworthy votes, no pending action)</span>
+          </h2>
+          {loading ? null : reports.length === 0 ? (
+            <div className="bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-[24px] p-8 text-center">
+              <p className="text-sm text-gray-500">No flagged sellers to show.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4">
+              {reports.map((seller) => (
+                <div key={seller._id} className="bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 p-5 rounded-[24px] flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div className="flex items-center gap-4">
+                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shadow text-white ${(seller.untrusty_score || 0) >= 6 ? "bg-rose-500" : "bg-orange-400"}`}>
+                      <ShieldAlert size={22} />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2 mb-0.5">
+                        <p className="font-bold text-sm">{seller.name}</p>
+                        {seller.is_banned && <span className="text-[10px] bg-rose-100 text-rose-600 border border-rose-200 px-2 py-0.5 rounded-full font-bold">BANNED</span>}
+                        {seller.trusted_badge && <span className="text-[10px] bg-indigo-50 text-indigo-600 border border-indigo-200 px-2 py-0.5 rounded-full font-bold">🏅 Trusted</span>}
+                      </div>
+                      <p className="text-xs text-gray-400">{seller.email}</p>
+                      <div className="flex gap-3 mt-1 text-xs">
+                        <span className="text-emerald-600 font-semibold">👍 {seller.trust_score || 0}</span>
+                        <span className="text-rose-500 font-semibold">👎 {seller.untrusty_score || 0} untrustworthy</span>
+                        {(seller.warning_count || 0) > 0 && <span className="text-orange-500 font-semibold">⚠️ {seller.warning_count} warnings</span>}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    {!seller.is_banned && (
+                      <button onClick={() => handleBanAction(seller, "ban")} className="px-4 py-2 bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold rounded-xl transition flex items-center gap-1">
+                        <Ban size={12} /> Ban
+                      </button>
+                    )}
+                    <button onClick={() => handleBanAction(seller, "clear")} className="px-4 py-2 border border-gray-200 dark:border-white/10 text-gray-500 text-xs font-bold rounded-xl hover:bg-gray-50 dark:hover:bg-white/5 transition">
+                      Clear Reports
                     </button>
-                  )}
-                  <button
-                    onClick={() => handleAction(seller, 'clear')}
-                    className="flex-1 md:flex-none px-6 py-3 border border-gray-200 dark:border-white/10 text-gray-500 dark:text-gray-400 text-sm font-bold rounded-2xl hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
-                  >
-                    Clear Reports
-                  </button>
+                  </div>
                 </div>
-              </div>
-            ))
+              ))}
+            </div>
           )}
         </div>
       </div>

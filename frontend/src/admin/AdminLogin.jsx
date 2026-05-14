@@ -14,19 +14,14 @@ export default function AdminLogin() {
     e.preventDefault();
     setLoading(true);
     try {
-      const res = await API.post("/admin/login", { email, password });
-      if (res.data.token) {
-        localStorage.setItem("adminToken", res.data.token);
-        toast.success("Admin access granted");
-        navigate("/admin");
-      } else {
-        toast.error(res.data.error || "Access denied");
-      }
-    } catch (err) {
-      toast.error("Access denied");
-    } finally {
-      setLoading(false);
-    }
+      const res = await API.post("/login", { email, password });
+      if (res.data.error) { toast.error(res.data.error); setLoading(false); return; }
+      if (res.data.role !== "admin") { toast.error("Access denied. Admins only."); setLoading(false); return; }
+      localStorage.setItem("adminToken", JSON.stringify(res.data));
+      toast.success("Admin access granted");
+      navigate("/admin");
+    } catch { toast.error("Connection error"); }
+    setLoading(false);
   };
 
   return (

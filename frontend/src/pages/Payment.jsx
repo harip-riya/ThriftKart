@@ -7,20 +7,29 @@ import { useAuth } from "../context/AuthContext";
 export default function Payment() {
   const navigate = useNavigate();
   const { cart, placeOrder } = useAuth();
-  const total = cart.reduce((sum, i) => sum + i.price, 0);
+  const total = cart.reduce((sum, i) => sum + Number(i.price), 0);
   const [method, setMethod] = useState("upi");
   const [loading, setLoading] = useState(false);
   const [order, setOrder] = useState(null);
 
-  const handlePay = async () => {
+  const handlePay = () => {
+    if (cart.length === 0) return;
     setLoading(true);
-    setTimeout(async () => {
-      const placed = await placeOrder(cart, total, method);
-      setOrder(placed);
-      setLoading(false);
-    }, 1800);
+
+    // Simulate a brief "processing" animation (1.6 s), then place locally
+    setTimeout(() => {
+      try {
+        const placed = placeOrder(cart, total, method);   // purely local — no network
+        setOrder(placed);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    }, 1600);
   };
 
+  /* ── Success Screen ── */
   if (order) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center font-sans px-4">
@@ -38,6 +47,7 @@ export default function Payment() {
           >
             ✅
           </motion.div>
+
           <h2 className="text-2xl font-bold text-gray-900 mb-2">Order Placed!</h2>
           <p className="text-gray-500 text-sm mb-2">Your order has been confirmed successfully.</p>
           <p className="text-xs text-gray-400 mb-6">The seller will contact you shortly.</p>
@@ -80,6 +90,7 @@ export default function Payment() {
     );
   }
 
+  /* ── Payment Form ── */
   return (
     <div className="min-h-screen bg-gray-50 font-sans">
       <Navbar showBack />
@@ -93,12 +104,12 @@ export default function Payment() {
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 mb-6 space-y-3">
             {cart.map((item) => (
               <div key={item.id} className="flex items-center gap-3">
-                <span className="text-2xl">{item.img}</span>
+                <span className="text-2xl">{item.img || "📦"}</span>
                 <div className="flex-1">
                   <p className="font-semibold text-gray-800 text-sm">{item.title}</p>
                   <p className="text-xs text-gray-400">{item.condition} · {item.location}</p>
                 </div>
-                <p className="font-bold text-teal-600 text-sm">₹{item.price.toLocaleString()}</p>
+                <p className="font-bold text-teal-600 text-sm">₹{Number(item.price).toLocaleString()}</p>
               </div>
             ))}
           </div>
@@ -113,7 +124,9 @@ export default function Payment() {
               <button
                 key={m.id}
                 onClick={() => setMethod(m.id)}
-                className={`w-full flex items-center gap-4 p-4 rounded-2xl border transition text-left ${method === m.id ? "border-teal-400 bg-teal-50" : "border-gray-200 bg-white hover:border-gray-300"
+                className={`w-full flex items-center gap-4 p-4 rounded-2xl border transition text-left ${method === m.id
+                    ? "border-teal-400 bg-teal-50"
+                    : "border-gray-200 bg-white hover:border-gray-300"
                   }`}
               >
                 <span className="text-2xl">{m.icon}</span>
@@ -121,16 +134,20 @@ export default function Payment() {
                   <p className="font-semibold text-gray-800 text-sm">{m.label}</p>
                   <p className="text-xs text-gray-400">{m.desc}</p>
                 </div>
-                <div className={`w-4 h-4 rounded-full border-2 transition ${method === m.id ? "border-teal-500 bg-teal-500" : "border-gray-300"}`} />
+                <div className={`w-4 h-4 rounded-full border-2 transition ${method === m.id ? "border-teal-500 bg-teal-500" : "border-gray-300"
+                  }`} />
               </button>
             ))}
           </div>
 
-          {/* Input fields */}
+          {/* Conditional input fields */}
           <AnimatePresence mode="wait">
             {method === "upi" && (
               <motion.div key="upi" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="mb-6">
-                <input placeholder="Enter UPI ID (e.g. name@upi)" className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 transition" />
+                <input
+                  placeholder="Enter UPI ID (e.g. name@upi)"
+                  className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 transition"
+                />
               </motion.div>
             )}
             {method === "card" && (
@@ -144,7 +161,7 @@ export default function Payment() {
             )}
           </AnimatePresence>
 
-          {/* Total */}
+          {/* Total summary */}
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 mb-4">
             <div className="flex justify-between text-sm text-gray-500 mb-2">
               <span>Subtotal</span><span>₹{total.toLocaleString()}</span>
@@ -160,10 +177,18 @@ export default function Payment() {
           <button
             onClick={handlePay}
             disabled={loading || cart.length === 0}
-            className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white py-3 rounded-xl font-semibold text-sm transition shadow-md shadow-indigo-100"
+            className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white py-3 rounded-xl font-semibold text-sm transition shadow-md shadow-indigo-100 flex items-center justify-center gap-2"
           >
-            {loading ? "Processing..." : `Pay ₹${total.toLocaleString()}`}
+            {loading ? (
+              <>
+                <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                Processing...
+              </>
+            ) : (
+              `Pay ₹${total.toLocaleString()}`
+            )}
           </button>
+
           <p className="text-center text-xs text-gray-400 mt-4">🔒 Secure & encrypted payment</p>
         </motion.div>
       </div>

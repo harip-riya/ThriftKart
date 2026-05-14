@@ -6,35 +6,54 @@ import { motion } from "framer-motion";
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState({
-    totalUsers: 0,
-    totalSellers: 0,
-    totalProducts: 0,
-    totalBanned: 0,
-    totalReported: 0
+    total_users: 0,
+    total_sellers: 0,
+    total_products: 0,
+    total_banned: 0,
+    total_reported: 0
   });
+  const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchStats = async () => {
+    const fetchData = async () => {
       try {
-        const res = await API.get("/admin/stats");
-        setStats(res.data);
+        const [statsRes, logsRes] = await Promise.all([
+          API.get("/admin/stats"),
+          API.get("/admin/logs")
+        ]);
+        setStats(statsRes.data);
+        setLogs(logsRes.data);
       } catch (err) {
-        console.error("Error fetching stats", err);
+        console.error("Error fetching dashboard data", err);
       } finally {
         setLoading(false);
       }
     };
-    fetchStats();
+    fetchData();
+
+    // Auto-refresh logs every 30 seconds
+    const interval = setInterval(() => {
+      API.get("/admin/logs").then(res => setLogs(res.data));
+    }, 30000);
+    return () => clearInterval(interval);
   }, []);
 
   const statCards = [
-    { label: "Total Users", value: stats.totalUsers, icon: Users, color: "bg-blue-500", trend: "+12%" },
-    { label: "Active Sellers", value: stats.totalSellers, icon: UserCheck, color: "bg-emerald-500", trend: "+5%" },
-    { label: "Total Products", value: stats.totalProducts, icon: ShoppingBag, color: "bg-indigo-500", trend: "+18%" },
-    { label: "Reported Sellers", value: stats.totalReported, icon: ShieldAlert, color: "bg-orange-500", trend: "Review needed" },
-    { label: "Banned Sellers", value: stats.totalBanned, icon: UserMinus, color: "bg-rose-500", trend: "0.5% of total" },
+    { label: "Total Users", value: stats.total_users, icon: Users, color: "bg-blue-500", trend: "+12%" },
+    { label: "Active Sellers", value: stats.total_sellers, icon: UserCheck, color: "bg-emerald-500", trend: "+5%" },
+    { label: "Total Products", value: stats.total_products, icon: ShoppingBag, color: "bg-indigo-500", trend: "+18%" },
+    { label: "Reported Sellers", value: stats.total_reported, icon: ShieldAlert, color: "bg-orange-500", trend: "Review needed" },
+    { label: "Banned Sellers", value: stats.total_banned, icon: UserMinus, color: "bg-rose-500", trend: "0.5% of total" },
   ];
+
+  const timeAgo = (dateStr) => {
+    const diff = Math.floor((new Date() - new Date(dateStr)) / 1000);
+    if (diff < 60) return `${diff}s ago`;
+    if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+    if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+    return `${Math.floor(diff / 86400)}d ago`;
+  };
 
   return (
     <AdminLayout>
@@ -62,7 +81,7 @@ export default function AdminDashboard() {
               className="bg-white dark:bg-white/5 dark:backdrop-blur-xl border border-gray-200 dark:border-white/10 p-6 rounded-[24px] shadow-sm"
             >
               <div className="flex items-center justify-between mb-4">
-                <div className={`${stat.color} w-12 h-12 rounded-2xl flex items-center justify-center text-white shadow-lg shadow-${stat.color.split('-')[1]}-500/20`}>
+                <div className={`${stat.color} w-12 h-12 rounded-2xl flex items-center justify-center text-white shadow-lg`}>
                   <stat.icon size={24} />
                 </div>
                 <span className="text-[10px] font-bold text-teal-500 uppercase tracking-wider">{stat.trend}</span>
@@ -82,22 +101,33 @@ export default function AdminDashboard() {
             <p className="text-sm text-gray-500 max-w-xs">Detailed charts and trend analysis will appear here as more data is collected.</p>
           </div>
 
-          <div className="bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 p-6 rounded-[32px] h-[400px]">
+          <div className="bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 p-6 rounded-[32px] h-[400px] flex flex-col">
             <h3 className="font-bold text-lg mb-4">Recent System Logs</h3>
-            <div className="space-y-4">
-              {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="flex items-start gap-3 p-3 rounded-2xl hover:bg-gray-50 dark:hover:bg-white/5 transition-colors">
-                  <div className="w-2 h-2 mt-2 bg-teal-500 rounded-full" />
-                  <div>
-                    <p className="text-sm font-medium">New seller registered: User #{Math.floor(Math.random()*1000)}</p>
-                    <p className="text-[10px] text-gray-500 uppercase mt-0.5">2 minutes ago</p>
-                  </div>
+            <div className="space-y-2 overflow-y-auto flex-1 pr-1">
+              {loading ? (
+                <div className="flex items-center justify-center h-full">
+                  <div className="w-6 h-6 border-4 border-teal-500 border-t-transparent rounded-full animate-spin" />
                 </div>
-              ))}
+              ) : logs.length === 0 ? (
+                <div className="flex flex-col items-center justify-center h-full text-center">
+                  <p className="text-sm text-gray-500">No activity logged yet.</p>
+                  <p className="text-xs text-gray-400 mt-1">Actions like bans, deletions and reports will appear here.</p>
+                </div>
+              ) : (
+                logs.map((log) => (
+                  <div key={log._id} className="flex items-start gap-3 p-3 rounded-2xl hover:bg-gray-50 dark:hover:bg-white/5 transition-colors">
+                    <div className="w-2 h-2 mt-2 bg-teal-500 rounded-full flex-shrink-0" />
+                    <div>
+                      <p className="text-sm font-medium">{log.message}</p>
+                      <p className="text-[10px] text-gray-500 uppercase mt-0.5">{timeAgo(log.created_at)}</p>
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           </div>
         </div>
       </div>
-    </AdminLayout>
+    </AdminLayout >
   );
 }

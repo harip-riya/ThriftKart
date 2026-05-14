@@ -14,8 +14,8 @@ export default function Profile() {
 
   // Check if viewing someone else's profile via query params (?email=...)
   const params = new URLSearchParams(location.search);
-  const viewEmail = params.get("email") || currentprofileUser?.email;
-  const isOwnProfile = viewEmail === currentprofileUser?.email;
+  const viewEmail = params.get("email") || currentUser?.email; // FIX: was `currentprofileUser`
+  const isOwnProfile = viewEmail === currentUser?.email;       // FIX: was `currentprofileUser`
 
   const [profileUser, setProfileUser] = useState(null);
   const [tab, setTab] = useState("listings");
@@ -24,12 +24,10 @@ export default function Profile() {
 
   useEffect(() => {
     if (viewEmail) {
-      // Fetch user data
       API.get(`/users/${viewEmail}`).then(res => {
         setProfileUser(res.data);
       }).catch(() => setProfileUser(currentUser));
 
-      // Fetch listings
       API.get(`/products/seller/${viewEmail}`).then(res => {
         setListings(res.data);
         setLoading(false);
@@ -39,12 +37,11 @@ export default function Profile() {
 
   const handleReport = async () => {
     if (!currentUser) { navigate("/login"); return; }
-    if (!window.confirm(`Report ${profileprofileUser?.name} as untrustworthy?`)) return;
-    
+    if (!window.confirm(`Report ${profileUser?.name} as untrustworthy?`)) return; // FIX: was `profileprofileUser`
+
     try {
       const res = await API.post("/admin/report-seller", { seller_id: viewEmail });
       toast.success(res.data.msg);
-      // Refresh score
       const updated = await API.get(`/users/${viewEmail}`);
       setProfileUser(updated.data);
     } catch {
@@ -52,10 +49,20 @@ export default function Profile() {
     }
   };
 
-  const trustScore = profileprofileUser?.trust_score || 0;
-  const untrustyScore = profileprofileUser?.untrusty_score || 0;
+  // FIX: all four were `profileprofileUser`
+  const trustScore = profileUser?.trust_score || 0;
+  const untrustyScore = profileUser?.untrusty_score || 0;
   const totalReviews = trustScore + untrustyScore;
   const trustPercentage = totalReviews > 0 ? Math.round((trustScore / totalReviews) * 100) : 0;
+
+  // A user is a seller if they have any listings or a store_name set
+  const isSeller = listings.length > 0 || !!profileUser?.store_name;
+
+  // Tabs: buyers don't see the Reviews & Trust tab
+  const tabs = [
+    { id: "listings", label: `My Listings (${listings.length})` },
+    ...(isSeller ? [{ id: "reviews", label: "Reviews & Trust" }] : []),
+  ];
 
   return (
     <div className={`min-h-screen font-sans transition-colors duration-300 ${dk ? "bg-gray-900" : "bg-gray-50"}`}>
@@ -72,7 +79,8 @@ export default function Profile() {
 
             <div className={`w-24 h-24 sm:w-32 sm:h-32 shrink-0 rounded-full border-4 shadow-lg flex items-center justify-center text-4xl font-bold overflow-hidden relative z-10 ${dk ? "bg-gray-700 border-gray-600 text-teal-400" : "bg-teal-50 border-white text-teal-600"}`}>
               {profileUser?.avatar_url ? (
-                <img src={`http://127.0.0.1:8000${user.avatar_url}`} alt="Avatar" className="w-full h-full object-cover" />
+                // FIX: was `user.avatar_url`
+                <img src={`http://127.0.0.1:8000${profileUser.avatar_url}`} alt="Avatar" className="w-full h-full object-cover" />
               ) : (
                 profileUser?.name?.[0]?.toUpperCase() || "U"
               )}
@@ -91,21 +99,24 @@ export default function Profile() {
                 )}
               </div>
 
+              {/* FIX: was `user.name` */}
               {profileUser?.store_name && profileUser?.name && (
                 <p className={`text-sm mb-1 ${dk ? "text-gray-400" : "text-gray-500"}`}>
-                  Managed by <span className="font-semibold">{user.name}</span>
+                  Managed by <span className="font-semibold">{profileUser.name}</span>
                 </p>
               )}
 
               <div className={`flex flex-wrap items-center justify-center sm:justify-start gap-4 text-xs mt-2 ${dk ? "text-gray-400" : "text-gray-500"}`}>
                 <span className="flex items-center gap-1">✉️ {profileUser?.email}</span>
-                {profileUser?.location && <span className="flex items-center gap-1">📍 {user.location}</span>}
+                {/* FIX: was `user.location` */}
+                {profileUser?.location && <span className="flex items-center gap-1">📍 {profileUser.location}</span>}
                 <span className="flex items-center gap-1">🕒 Joined 2025</span>
               </div>
 
+              {/* FIX: was `user.bio` */}
               {profileUser?.bio && (
                 <p className={`text-sm mt-4 italic max-w-xl mx-auto sm:mx-0 ${dk ? "text-gray-300" : "text-gray-600"}`}>
-                  "{user.bio}"
+                  "{profileUser.bio}"
                 </p>
               )}
             </div>
@@ -127,18 +138,15 @@ export default function Profile() {
             )}
           </div>
 
-          {/* Tabs */}
+          {/* Tabs — Reviews & Trust only shown for sellers */}
           <div className="flex gap-2 mb-6 overflow-x-auto pb-2 scrollbar-hide">
-            {[
-              { id: "listings", label: `My Listings (${listings.length})` },
-              { id: "reviews", label: `Reviews & Trust` }
-            ].map((t) => (
+            {tabs.map((t) => (
               <button
                 key={t.id}
                 onClick={() => setTab(t.id)}
                 className={`whitespace-nowrap px-5 py-2.5 rounded-xl text-sm font-semibold transition ${tab === t.id
-                    ? "bg-teal-500 text-white shadow-md shadow-teal-500/20"
-                    : dk ? "bg-gray-800 text-gray-400 border border-gray-700 hover:text-white" : "bg-white text-gray-500 border border-gray-200 hover:border-teal-300"
+                  ? "bg-teal-500 text-white shadow-md shadow-teal-500/20"
+                  : dk ? "bg-gray-800 text-gray-400 border border-gray-700 hover:text-white" : "bg-white text-gray-500 border border-gray-200 hover:border-teal-300"
                   }`}
               >
                 {t.label}
@@ -162,10 +170,12 @@ export default function Profile() {
                   ) : listings.length === 0 ? (
                     <div className="col-span-2 text-center py-12">
                       <p className={`text-4xl mb-3 opacity-50 ${dk ? "text-gray-600" : "text-gray-300"}`}>📦</p>
-                      <p className={`text-sm ${dk ? "text-gray-400" : "text-gray-500"}`}>You haven't posted any listings yet.</p>
-                      <button onClick={() => navigate("/sell")} className="mt-4 bg-teal-500 text-white px-6 py-2 rounded-xl text-sm font-semibold hover:bg-teal-400 transition">
-                        Create a Listing
-                      </button>
+                      <p className={`text-sm ${dk ? "text-gray-400" : "text-gray-500"}`}>No listings posted yet.</p>
+                      {isOwnProfile && (
+                        <button onClick={() => navigate("/sell")} className="mt-4 bg-teal-500 text-white px-6 py-2 rounded-xl text-sm font-semibold hover:bg-teal-400 transition">
+                          Create a Listing
+                        </button>
+                      )}
                     </div>
                   ) : (
                     listings.map((item) => (
@@ -194,7 +204,8 @@ export default function Profile() {
                 </div>
               )}
 
-              {tab === "reviews" && (
+              {/* Reviews & Trust tab — only reachable by sellers */}
+              {tab === "reviews" && isSeller && (
                 <div className={`rounded-3xl p-8 border ${dk ? "bg-gray-800/50 border-gray-700" : "bg-white border-gray-100 shadow-sm"}`}>
                   <h3 className={`text-xl font-bold mb-6 ${dk ? "text-white" : "text-gray-900"}`}>Seller Trust Profile</h3>
 

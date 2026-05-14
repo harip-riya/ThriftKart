@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import Navbar from "../components/Navbar";
@@ -42,18 +42,21 @@ function ReviewForm({ order, onDone }) {
   const [trustVote, setTrustVote] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  const submit = () => {
+  const submit = async () => {
     if (!rating) { toast.error("Please give a star rating"); return; }
     if (!text.trim()) { toast.error("Please write a short review"); return; }
     if (trustVote === null) { toast.error("Please mark the seller as Trustworthy or Untrustworthy"); return; }
 
     setLoading(true);
-    setTimeout(() => {
-      submitReview(order._id, { rating, review_text: text, is_trustworthy: trustVote });
+    try {
+      await submitReview(order._id, { rating, review_text: text, is_trustworthy: trustVote });
       toast.success("Review submitted! Thank you 🎉");
-      setLoading(false);
       onDone();
-    }, 600);
+    } catch {
+      toast.error("Failed to submit review. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -75,7 +78,7 @@ function ReviewForm({ order, onDone }) {
         <div className="flex gap-3">
           {[
             { val: true, label: "👍 Trustworthy", active: "bg-emerald-500 text-white border-emerald-500 shadow-md shadow-emerald-100" },
-            { val: false, label: "👎 Untrustworthy", active: "bg-rose-500    text-white border-rose-500    shadow-md shadow-rose-100" },
+            { val: false, label: "👎 Untrustworthy", active: "bg-rose-500 text-white border-rose-500 shadow-md shadow-rose-100" },
           ].map(({ val, label, active }) => (
             <button
               key={String(val)}
@@ -158,8 +161,10 @@ function SellerOrderCard({ order }) {
                 : `bg-gray-50 border-gray-200 hover:border-${accent}-200`
             }`}
         >
-          <div className={`w-5 h-5 rounded border-2 flex items-center justify-center transition ${checked ? `bg-${accent}-500 border-${accent}-500` : "border-gray-300 bg-white"
-            }`}>
+          <div
+            className={`w-5 h-5 rounded border-2 flex items-center justify-center transition ${checked ? `bg-${accent}-500 border-${accent}-500` : "border-gray-300 bg-white"
+              }`}
+          >
             {checked && <span className="text-white text-xs font-bold">✓</span>}
           </div>
           <div className="flex-1">
@@ -175,7 +180,6 @@ function SellerOrderCard({ order }) {
           ⏳ Updating status to Shipped...
         </p>
       )}
-
       {order.status === "shipped" && (
         <p className="text-xs text-center text-yellow-600 font-semibold py-1">
           🚚 Shipped — waiting for buyer to confirm receipt
@@ -195,13 +199,16 @@ function BuyerOrderCard({ order, reviewingId, setReviewingId }) {
   const { buyerConfirmReceived } = useAuth();
   const [marking, setMarking] = useState(false);
 
-  const handleReceived = () => {
+  const handleReceived = async () => {
     setMarking(true);
-    setTimeout(() => {
-      buyerConfirmReceived(order._id);
+    try {
+      await buyerConfirmReceived(order._id);
       toast.success("Order marked as Received! You can now leave a review ⭐");
+    } catch {
+      toast.error("Failed to confirm receipt. Please try again.");
+    } finally {
       setMarking(false);
-    }, 500);
+    }
   };
 
   return (
@@ -213,14 +220,17 @@ function BuyerOrderCard({ order, reviewingId, setReviewingId }) {
           className={`flex items-center gap-3 px-4 py-3 rounded-xl border cursor-pointer transition select-none ${order.order_received
               ? "bg-emerald-50 border-emerald-200"
               : "bg-blue-50 border-blue-200 hover:border-emerald-300"
-            } ${(order.order_received || marking) ? "cursor-default" : ""}`}
+            } ${order.order_received || marking ? "cursor-default" : ""}`}
         >
-          <div className={`w-5 h-5 rounded border-2 flex items-center justify-center transition ${order.order_received ? "bg-emerald-500 border-emerald-500" : "border-gray-300 bg-white"
-            }`}>
-            {marking
-              ? <span className="w-3 h-3 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-              : order.order_received && <span className="text-white text-xs font-bold">✓</span>
-            }
+          <div
+            className={`w-5 h-5 rounded border-2 flex items-center justify-center transition ${order.order_received ? "bg-emerald-500 border-emerald-500" : "border-gray-300 bg-white"
+              }`}
+          >
+            {marking ? (
+              <span className="w-3 h-3 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+            ) : (
+              order.order_received && <span className="text-white text-xs font-bold">✓</span>
+            )}
           </div>
           <div className="flex-1">
             <p className="text-sm font-semibold text-gray-700">✅ Order Received</p>
@@ -230,7 +240,9 @@ function BuyerOrderCard({ order, reviewingId, setReviewingId }) {
                 : "Check this once you've received the item"}
             </p>
           </div>
-          {order.order_received && <span className="ml-auto text-emerald-600 text-xs font-bold">✓ Done</span>}
+          {order.order_received && (
+            <span className="ml-auto text-emerald-600 text-xs font-bold">✓ Done</span>
+          )}
         </label>
       )}
 
@@ -244,12 +256,18 @@ function BuyerOrderCard({ order, reviewingId, setReviewingId }) {
         </button>
       )}
 
+      {/* Reviewed state */}
       {order.status === "delivered" && order.reviewed && (
         <div className="text-center py-2 space-y-1">
           <p className="text-xs text-gray-400 font-medium">✅ Review submitted — thank you!</p>
           <div className="flex justify-center gap-0.5">
             {[1, 2, 3, 4, 5].map((s) => (
-              <span key={s} className={`text-lg ${s <= order.review?.rating ? "text-yellow-400" : "text-gray-200"}`}>★</span>
+              <span
+                key={s}
+                className={`text-lg ${s <= (order.review?.rating || 0) ? "text-yellow-400" : "text-gray-200"}`}
+              >
+                ★
+              </span>
             ))}
           </div>
         </div>
@@ -257,10 +275,7 @@ function BuyerOrderCard({ order, reviewingId, setReviewingId }) {
 
       <AnimatePresence>
         {reviewingId === order._id && (
-          <ReviewForm
-            order={order}
-            onDone={() => setReviewingId(null)}
-          />
+          <ReviewForm order={order} onDone={() => setReviewingId(null)} />
         )}
       </AnimatePresence>
 
@@ -281,7 +296,12 @@ export default function Orders() {
   const [tab, setTab] = useState("buying");
   const [reviewingId, setReviewingId] = useState(null);
 
-  if (!user) { navigate("/login"); return null; }
+  // Fix: navigate inside useEffect, not during render
+  useEffect(() => {
+    if (!user) navigate("/login");
+  }, [user, navigate]);
+
+  if (!user) return null;
 
   const displayOrders = tab === "buying" ? myPurchases(user.email) : mySales(user.email);
 
@@ -311,13 +331,19 @@ export default function Orders() {
         </div>
 
         {displayOrders.length === 0 ? (
-          <motion.div className="text-center py-20 text-gray-400" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+          <motion.div
+            className="text-center py-20 text-gray-400"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+          >
             <p className="text-5xl mb-4">📦</p>
             <p className="text-lg font-medium text-gray-600 mb-2">
               {tab === "buying" ? "No purchases yet" : "No sales yet"}
             </p>
             <p className="text-sm mb-6">
-              {tab === "buying" ? "Your placed orders will appear here." : "Orders from buyers will appear here."}
+              {tab === "buying"
+                ? "Your placed orders will appear here."
+                : "Orders from buyers will appear here."}
             </p>
             {tab === "buying" && (
               <button
@@ -352,14 +378,20 @@ export default function Orders() {
                       <p className="text-xs text-gray-400 mt-0.5">Buyer: {order.buyer_email}</p>
                     )}
                   </div>
-                  <span className={`text-xs font-semibold px-3 py-1 rounded-full border capitalize whitespace-nowrap ${statusStyle[order.status] || statusStyle.placed
-                    }`}>
+                  <span
+                    className={`text-xs font-semibold px-3 py-1 rounded-full border capitalize whitespace-nowrap ${statusStyle[order.status] || statusStyle.placed
+                      }`}
+                  >
                     {order.status}
                   </span>
                 </div>
 
-                <p className="text-sm font-bold text-teal-600 mb-1">₹{Number(order.amount).toLocaleString()}</p>
-                <p className="text-xs text-gray-300 mb-2">#{order._id.slice(-10).toUpperCase()}</p>
+                <p className="text-sm font-bold text-teal-600 mb-1">
+                  ₹{Number(order.amount).toLocaleString()}
+                </p>
+                <p className="text-xs text-gray-300 mb-2">
+                  #{order._id.slice(-10).toUpperCase()}
+                </p>
 
                 {tab === "selling" && <SellerOrderCard order={order} />}
                 {tab === "buying" && (

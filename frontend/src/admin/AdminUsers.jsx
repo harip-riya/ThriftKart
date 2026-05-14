@@ -3,6 +3,7 @@ import AdminLayout from "./AdminLayout";
 import { Search, ShieldCheck, ShieldAlert, Mail, Phone, AlertTriangle } from "lucide-react";
 import API from "../api/api";
 import { toast } from "react-hot-toast";
+import { motion } from "framer-motion";
 
 function TrustBadge({ seller }) {
   if (seller.is_banned)
@@ -58,7 +59,7 @@ export default function AdminUsers() {
             <h1 className="text-3xl font-black tracking-tight mb-2">User Management</h1>
             <p className="text-sm text-gray-500 font-medium">Monitor and moderate all platform participants</p>
           </motion.div>
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}
             className="relative w-full md:w-96 group"
           >
@@ -74,7 +75,7 @@ export default function AdminUsers() {
           </motion.div>
         </div>
 
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
           className="bg-white/40 dark:bg-white/5 backdrop-blur-2xl border border-white/20 dark:border-white/10 rounded-[2.5rem] overflow-hidden shadow-sm"
         >
@@ -151,8 +152,8 @@ export default function AdminUsers() {
                         <button
                           onClick={() => handleToggleBan(user)}
                           className={`px-5 py-2.5 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all duration-300 ${user.is_banned
-                              ? "bg-emerald-500 text-white shadow-lg shadow-emerald-500/20 hover:scale-105 active:scale-95"
-                              : "bg-rose-500/10 text-rose-500 border border-rose-500/20 hover:bg-rose-500 hover:text-white hover:shadow-lg hover:shadow-rose-500/20 active:scale-95"
+                            ? "bg-emerald-500 text-white shadow-lg shadow-emerald-500/20 hover:scale-105 active:scale-95"
+                            : "bg-rose-500/10 text-rose-500 border border-rose-500/20 hover:bg-rose-500 hover:text-white hover:shadow-lg hover:shadow-rose-500/20 active:scale-95"
                             }`}
                         >
                           {user.is_banned ? "Restore" : "Restrict"}

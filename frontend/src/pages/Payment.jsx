@@ -3,30 +3,33 @@ import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import Navbar from "../components/Navbar";
 import { useAuth } from "../context/AuthContext";
+import { toast } from "react-hot-toast";
 
 export default function Payment() {
   const navigate = useNavigate();
-  const { cart, placeOrder } = useAuth();
-  const total = cart.reduce((sum, i) => sum + Number(i.price), 0);
+  const { cart = [], placeOrder } = useAuth();
+  const safeCart = cart || [];
+  const total = safeCart.reduce((sum, i) => sum + Number(i.price), 0);
   const [method, setMethod] = useState("upi");
   const [loading, setLoading] = useState(false);
   const [order, setOrder] = useState(null);
 
-  const handlePay = () => {
-    if (cart.length === 0) return;
+  const handlePay = async () => {
+    if (safeCart.length === 0) return;
     setLoading(true);
 
-    // Simulate a brief "processing" animation (1.6 s), then place locally
-    setTimeout(() => {
-      try {
-        const placed = placeOrder(cart, total, method);   // purely local — no network
-        setOrder(placed);
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    }, 1600);
+    // Keep the 1.6s "processing" feel, but properly await the async placeOrder
+    await new Promise((res) => setTimeout(res, 1600));
+
+    try {
+      const placed = await placeOrder(safeCart, total, method);
+      setOrder(placed);
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to place order. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   /* ── Success Screen ── */
@@ -63,7 +66,7 @@ export default function Payment() {
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-gray-500">Amount</span>
-              <span className="font-semibold text-gray-800">₹{order.total.toLocaleString()}</span>
+              <span className="font-semibold text-gray-800">₹{order.total?.toLocaleString()}</span>
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-gray-500">Status</span>
@@ -102,7 +105,7 @@ export default function Payment() {
 
           {/* Order items */}
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 mb-6 space-y-3">
-            {cart.map((item) => (
+            {safeCart.map((item) => (
               <div key={item.id} className="flex items-center gap-3">
                 <span className="text-2xl">{item.img || "📦"}</span>
                 <div className="flex-1">
@@ -176,7 +179,7 @@ export default function Payment() {
 
           <button
             onClick={handlePay}
-            disabled={loading || cart.length === 0}
+            disabled={loading || safeCart.length === 0}
             className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white py-3 rounded-xl font-semibold text-sm transition shadow-md shadow-indigo-100 flex items-center justify-center gap-2"
           >
             {loading ? (

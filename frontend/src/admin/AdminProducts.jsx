@@ -3,6 +3,7 @@ import AdminLayout from "./AdminLayout";
 import { Search, Trash2, ExternalLink, Package, User } from "lucide-react";
 import API from "../api/api";
 import { toast } from "react-hot-toast";
+import { motion } from "framer-motion";
 
 const IMG_BASE = "http://127.0.0.1:8000";
 
@@ -51,7 +52,7 @@ export default function AdminProducts() {
             <p className="text-sm text-gray-500 font-medium">Monitor and manage all active marketplace listings</p>
           </motion.div>
 
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}
             className="relative w-full md:w-96 group"
           >
@@ -67,7 +68,7 @@ export default function AdminProducts() {
           </motion.div>
         </div>
 
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
           className="bg-white/40 dark:bg-white/5 backdrop-blur-2xl border border-white/20 dark:border-white/10 rounded-[2.5rem] overflow-hidden shadow-sm"
         >

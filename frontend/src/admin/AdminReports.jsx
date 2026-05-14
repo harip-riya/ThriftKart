@@ -3,6 +3,7 @@ import AdminLayout from "./AdminLayout";
 import { ShieldAlert, Award, AlertTriangle, Ban, CheckCircle, X, RefreshCw } from "lucide-react";
 import API from "../api/api";
 import { toast } from "react-hot-toast";
+import { motion } from "framer-motion";
 
 const actionMeta = {
   badge: {
@@ -66,7 +67,7 @@ function PendingActionCard({ seller, onRefresh }) {
   };
 
   return (
-    <motion.div 
+    <motion.div
       initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
       className="bg-white/40 dark:bg-white/5 backdrop-blur-2xl border border-white/20 dark:border-white/10 p-7 rounded-[2.5rem] flex flex-col md:flex-row md:items-center justify-between gap-6 hover:shadow-lg transition-all group"
     >
@@ -172,9 +173,9 @@ export default function AdminReports() {
             </h1>
             <p className="text-sm text-gray-500 font-medium">Review pending badge requests, warnings, and bans</p>
           </motion.div>
-          <motion.button 
+          <motion.button
             initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}
-            onClick={fetchAll} 
+            onClick={fetchAll}
             className="flex items-center gap-2 px-5 py-3 rounded-2xl bg-white/40 dark:bg-white/5 backdrop-blur-xl border border-white/20 dark:border-white/10 text-sm font-black uppercase tracking-widest hover:bg-white/60 dark:hover:bg-white/10 transition-all active:scale-95 shadow-sm"
           >
             <RefreshCw size={18} className="text-teal-500" /> Refresh
@@ -187,7 +188,7 @@ export default function AdminReports() {
           {loading ? (
             <div className="py-8 text-center text-gray-400">Loading...</div>
           ) : pendingActions.length === 0 ? (
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
               className="bg-white/40 dark:bg-white/5 backdrop-blur-2xl border border-white/20 dark:border-white/10 rounded-[2.5rem] p-12 text-center"
             >
@@ -219,8 +220,8 @@ export default function AdminReports() {
           ) : (
             <div className="grid grid-cols-1 gap-6">
               {reports.map((seller, i) => (
-                <motion.div 
-                  key={seller._id} 
+                <motion.div
+                  key={seller._id}
                   initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.1 }}
                   className="bg-white/40 dark:bg-white/5 backdrop-blur-2xl border border-white/20 dark:border-white/10 p-7 rounded-[2.5rem] flex flex-col md:flex-row md:items-center justify-between gap-6 hover:shadow-lg transition-all group"
                 >
@@ -259,15 +260,15 @@ export default function AdminReports() {
                   </div>
                   <div className="flex gap-3 flex-shrink-0">
                     {!seller.is_banned && (
-                      <button 
-                        onClick={() => handleBanAction(seller, "ban")} 
+                      <button
+                        onClick={() => handleBanAction(seller, "ban")}
                         className="px-6 py-3 bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-black uppercase tracking-widest rounded-2xl transition-all shadow-lg shadow-rose-600/20 active:scale-95 flex items-center gap-2 group/btn"
                       >
                         <Ban size={14} className="group-hover/btn:scale-110 transition-transform" /> Ban Seller
                       </button>
                     )}
-                    <button 
-                      onClick={() => handleBanAction(seller, "clear")} 
+                    <button
+                      onClick={() => handleBanAction(seller, "clear")}
                       className="px-5 py-3 rounded-2xl bg-white/40 dark:bg-white/5 border border-white/20 dark:border-white/10 text-gray-500 hover:text-gray-700 dark:hover:text-white text-[10px] font-black uppercase tracking-widest transition-all active:scale-95"
                     >
                       Clear Reports

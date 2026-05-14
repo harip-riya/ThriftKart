@@ -11,6 +11,7 @@ from chat import router as chat_router
 from admin import router as admin_router
 from admin import bootstrap_admin
 from users import router as users_router
+from reviews import router as reviews_router       
 
 app = FastAPI()
 
@@ -39,6 +40,7 @@ app.include_router(orders_router)
 app.include_router(chat_router)
 app.include_router(admin_router)
 app.include_router(users_router)
+app.include_router(reviews_router)                    # ← ADD
 app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 
 @app.get("/")

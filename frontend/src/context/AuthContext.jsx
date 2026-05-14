@@ -5,22 +5,13 @@ import toast from "react-hot-toast";
 const AuthContext = createContext();
 
 // ─── helpers ────────────────────────────────────────────────────────────────
-const LS_ORDERS = "thriftkart_orders";
 const LS_USER = "thriftkart_user";
-
-function loadOrders() {
-  try { return JSON.parse(localStorage.getItem(LS_ORDERS)) || []; }
-  catch { return []; }
-}
-function saveOrders(orders) {
-  localStorage.setItem(LS_ORDERS, JSON.stringify(orders));
-}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [cart, setCart] = useState([]);
   const [wishlist, setWishlist] = useState([]);
-  const [orders, setOrders] = useState(loadOrders);   // ← local
+  const [orders, setOrders] = useState([]);
   const [recentlyViewed, setRecentlyViewed] = useState([]);
   const [priceAlerts, setPriceAlerts] = useState([]);
   const [offers, setOffers] = useState([]);
@@ -33,11 +24,6 @@ export function AuthProvider({ children }) {
     document.documentElement.classList.toggle("dark", darkMode);
   }, [darkMode]);
 
-  // ── persist orders whenever they change ──
-  useEffect(() => {
-    saveOrders(orders);
-  }, [orders]);
-
   // ── restore session ──
   useEffect(() => {
     const saved = localStorage.getItem(LS_USER);
@@ -49,6 +35,28 @@ export function AuthProvider({ children }) {
     if (!user) return;
     API.get(`/cart/${user.email}`).then((r) => setCart(r.data)).catch(() => { });
     API.get(`/wishlist/${user.email}`).then((r) => setWishlist(r.data)).catch(() => { });
+  }, [user]);
+
+  // ── load orders from DB after login ──
+  useEffect(() => {
+    if (!user) { setOrders([]); return; }
+    const fetchOrders = async () => {
+      try {
+        const [buyRes, sellRes] = await Promise.all([
+          API.get(`/orders/${user.email}`),
+          API.get(`/seller-orders/${user.email}`),
+        ]);
+        // Merge buyer + seller orders, deduplicate by _id
+        const merged = [...buyRes.data, ...sellRes.data];
+        const unique = Array.from(new Map(merged.map((o) => [o._id, o])).values());
+        // Sort newest first
+        unique.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+        setOrders(unique);
+      } catch {
+        // silently fail — orders just show empty
+      }
+    };
+    fetchOrders();
   }, [user]);
 
   // ── notifications polling ──
@@ -82,12 +90,13 @@ export function AuthProvider({ children }) {
     setUser(null);
     setCart([]);
     setWishlist([]);
+    setOrders([]);
     localStorage.removeItem(LS_USER);
   };
 
   const updateUser = async (data) => {
     if (!user) return;
-    const res = await API.put(`/users/${user.user_id}`, data);
+    const res = await API.put(`/users/${user.email}`, data);
     if (!res.data.error) {
       const updated = { ...user, ...res.data };
       setUser(updated);
@@ -106,7 +115,7 @@ export function AuthProvider({ children }) {
 
   const removeFromCart = async (id) => {
     if (!user) return;
-    await API.delete(`/cart/${user.email}/${id}`).catch(() => { });
+    await cart.forEach(item => API.delete(`/cart/${user.email}/${item.id}`).catch(() => { }));
     setCart((prev) => prev.filter((i) => i.id !== id));
   };
 
@@ -157,46 +166,39 @@ export function AuthProvider({ children }) {
   };
 
   // ─────────────────────────────────────────────────────────────────────────
-  // ── ORDERS (fully local — no backend required) ──
+  // ── ORDERS (DB-backed via FastAPI) ──
   // ─────────────────────────────────────────────────────────────────────────
 
   /**
    * Called from Payment.jsx after the user clicks Pay.
-   * Creates one order per cart item, stored in localStorage.
+   * Saves each cart item as an order in MongoDB.
    */
-  const placeOrder = (items, total, method) => {
+  const placeOrder = async (items, total, method) => {
     if (!user) throw new Error("Not logged in");
 
-    const newOrders = items.map((item) => ({
-      _id: `ORD-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      product_title: item.title,
-      product_id: item.id,
-      amount: item.price,
-      method,
-      buyer_email: user.email,
-      seller_email: item.seller_id || "seller@example.com",
-      seller_name: item.seller || "Seller",
-      status: "placed",          // placed → shipped → delivered
-      order_sent: false,
-      payment_received: false,
-      order_received: false,
-      reviewed: false,
-      review: null,
-      created_at: new Date().toISOString(),
-    }));
+    const placed = await Promise.all(
+      items.map((item) =>
+        API.post("/orders", {
+          buyer_email: user.email,
+          seller_email: item.seller_id || "seller@example.com",
+          product_id: item.id,
+          product_title: item.title,
+          amount: item.price,
+          method,
+        }).then((r) => ({
+          ...r.data,
+          seller_name: item.seller || "Seller", // attach locally for display
+        }))
+      )
+    );
 
-    setOrders((prev) => {
-      const updated = [...newOrders, ...prev];
-      saveOrders(updated);
-      return updated;
-    });
+    setOrders((prev) => [...placed, ...prev]);
 
     setCart([]);
-    API.delete(`/cart/${user.email}`).catch(() => { });   // best-effort backend clear
+    API.delete(`/cart/${user.email}`).catch(() => { });
 
-    // return a summary the Payment success screen can show
     return {
-      id: newOrders[0]._id.slice(-8).toUpperCase(),
+      id: placed[0]._id.slice(-8).toUpperCase(),
       total,
       method,
       status: "Order Placed",
@@ -204,57 +206,92 @@ export function AuthProvider({ children }) {
   };
 
   /**
-   * Seller marks "order sent" or "payment received".
+   * Seller marks "order_sent" or "payment_received".
+   * Optimistic UI update + persists to DB.
    * When both are true → status becomes "shipped".
    */
-  const sellerUpdateOrder = (orderId, field, value) => {
-    setOrders((prev) => {
-      const updated = prev.map((o) => {
+  const sellerUpdateOrder = async (orderId, field, value) => {
+    // Optimistic update so UI feels instant
+    setOrders((prev) =>
+      prev.map((o) => {
         if (o._id !== orderId) return o;
         const next = { ...o, [field]: value };
-        if (next.order_sent && next.payment_received && next.status === "placed") {
+        if (next.order_sent && next.payment_received && next.status === "placed")
           next.status = "shipped";
-        }
         return next;
-      });
-      saveOrders(updated);
-      return updated;
-    });
+      })
+    );
+
+    try {
+      const res = await API.put(`/orders/${orderId}/seller-update`, { [field]: value });
+      // Sync with server response (authoritative status)
+      setOrders((prev) =>
+        prev.map((o) =>
+          o._id === orderId
+            ? { ...res.data, seller_name: o.seller_name } // keep local seller_name
+            : o
+        )
+      );
+    } catch {
+      toast.error("Failed to save update — please retry");
+      // Roll back optimistic change
+      setOrders((prev) =>
+        prev.map((o) => (o._id === orderId ? { ...o, [field]: !value } : o))
+      );
+    }
   };
 
   /**
    * Buyer checks "Order Received" → status becomes "delivered".
    */
-  const buyerConfirmReceived = (orderId) => {
-    setOrders((prev) => {
-      const updated = prev.map((o) =>
-        o._id === orderId
-          ? { ...o, order_received: true, status: "delivered" }
-          : o
+  const buyerConfirmReceived = async (orderId) => {
+    // Optimistic
+    setOrders((prev) =>
+      prev.map((o) =>
+        o._id === orderId ? { ...o, order_received: true, status: "delivered" } : o
+      )
+    );
+
+    try {
+      await API.put(`/orders/${orderId}/deliver`);
+    } catch {
+      toast.error("Failed to confirm receipt — please retry");
+      // Roll back
+      setOrders((prev) =>
+        prev.map((o) =>
+          o._id === orderId ? { ...o, order_received: false, status: "shipped" } : o
+        )
       );
-      saveOrders(updated);
-      return updated;
-    });
+    }
   };
 
   /**
-   * Buyer submits a review (only allowed after delivery).
+   * Buyer submits a review after delivery.
    * review = { rating, review_text, is_trustworthy }
    */
-  const submitReview = (orderId, review) => {
-    setOrders((prev) => {
-      const updated = prev.map((o) =>
-        o._id === orderId ? { ...o, reviewed: true, review } : o
-      );
-      saveOrders(updated);
-      return updated;
-    });
+  const submitReview = async (orderId, review) => {
+    // Optimistic
+    setOrders((prev) =>
+      prev.map((o) => (o._id === orderId ? { ...o, reviewed: true, review } : o))
+    );
+
+    try {
+      const order = orders.find((o) => o._id === orderId);
+      await API.post("/reviews/", {
+        order_id: orderId,
+        buyer_email: user.email,
+        seller_email: order?.seller_email,
+        ...review,
+      });
+    } catch {
+      toast.error("Review save failed — please retry");
+    }
   };
 
-  /** Convenience: orders where I'm the buyer */
+  /** Orders where I'm the buyer */
   const myPurchases = (email) => orders.filter((o) => o.buyer_email === email);
 
-  /** Convenience: orders where I'm the seller */
+  /** Orders where I'm the seller */
   const mySales = (email) => orders.filter((o) => o.seller_email === email);
 
   return (

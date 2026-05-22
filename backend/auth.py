@@ -2,8 +2,15 @@ from fastapi import APIRouter
 from database import db
 from bson import ObjectId
 from datetime import datetime
+import bcrypt
 
 router = APIRouter()
+
+def hash_password(plain: str) -> str:
+    return bcrypt.hashpw(plain.encode("utf-8"), bcrypt.gensalt(rounds=12)).decode("utf-8")
+
+def verify_password(plain: str, hashed: str) -> bool:
+    return bcrypt.checkpw(plain.encode("utf-8"), hashed.encode("utf-8"))
 
 async def add_log(message: str):
     await db.logs.insert_one({
@@ -24,7 +31,10 @@ async def signup(user: dict):
     if existing:
         return {"error": "User already exists"}
 
+    # Hash the password before storing
+    user["password"] = hash_password(user["password"])
     user["role"] = user.get("role", "user")
+    user["created_at"] = datetime.utcnow()  # required for growth chart
     await db.users.insert_one(user)
     await add_log(f"🆕 New user signed up: {user['name']} ({user['email']})")
     return {"msg": "User created"}
@@ -33,7 +43,8 @@ async def signup(user: dict):
 async def login(data: dict):
     user = await db.users.find_one({"email": data["email"]})
 
-    if not user or user["password"] != data["password"]:
+    # Use constant-time bcrypt comparison instead of == 
+    if not user or not verify_password(data["password"], user["password"]):
         return {"error": "Invalid credentials"}
 
     if user.get("is_banned"):
@@ -53,6 +64,7 @@ async def login(data: dict):
 
 @router.post("/add-product")
 async def add_product(data: dict):
+    data["created_at"] = datetime.utcnow()  # required for growth chart
     await db.products.insert_one(data)
     await add_log(f"New product listed by {data.get('seller', 'unknown')}")
     return {"msg": "added"}

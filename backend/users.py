@@ -13,6 +13,7 @@ async def get_user(seller_id: str):
     if not user:
         return {"error": "User not found"}
 
+    created_at = user.get("created_at")
     return {
         "id": str(user["_id"]),
         "name": user.get("name", ""),
@@ -22,7 +23,12 @@ async def get_user(seller_id: str):
         "warning_count": user.get("warning_count", 0),
         "trusted_badge": user.get("trusted_badge", False),
         "is_banned": user.get("is_banned", False),
-        "pending_action": user.get("pending_action", None),  # "badge" | "warn" | "ban" | None
+        "pending_action": user.get("pending_action", None),
+        "avatar_url": user.get("avatar_url", ""),
+        "bio": user.get("bio", ""),
+        "location": user.get("location", ""),
+        "store_name": user.get("store_name", ""),
+        "created_at": created_at.isoformat() if hasattr(created_at, "isoformat") else str(created_at or ""),
     }
 
 

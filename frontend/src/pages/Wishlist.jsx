@@ -3,6 +3,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import Navbar from "../components/Navbar";
 import { useAuth } from "../context/AuthContext";
 
+const BASE_URL = "http://127.0.0.1:8000";
+
 export default function Wishlist() {
   const navigate = useNavigate();
   const { wishlist, removeFromWishlist, addToCart } = useAuth();
@@ -37,10 +39,19 @@ export default function Wishlist() {
                   className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden"
                 >
                   <div
-                    className="bg-gradient-to-br from-gray-100 to-gray-200 h-40 flex items-center justify-center text-6xl cursor-pointer"
+                    className="bg-gradient-to-br from-gray-100 to-gray-200 h-40 cursor-pointer overflow-hidden"
                     onClick={() => navigate(`/product/${item.id}`)}
                   >
-                    {item.img}
+                    {item.image_url ? (
+                      <img
+                        src={`${BASE_URL}${item.image_url}`}
+                        alt={item.title}
+                        className="w-full h-full object-cover"
+                        onError={(e) => { e.target.style.display = "none"; }}
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-4xl text-gray-300">🖼️</div>
+                    )}
                   </div>
                   <div className="p-4">
                     <h3 className="font-semibold text-gray-800 text-sm mb-1">{item.title}</h3>

@@ -18,6 +18,20 @@ function Signup() {
     e.preventDefault();
     setLoading(true);
 
+    const phoneDigits = form.phone.replace(/\D/g, "");
+    if (phoneDigits.length !== 10) {
+      toast.error("Phone number must be exactly 10 digits.");
+      setLoading(false);
+      return;
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(form.email)) {
+      toast.error("Please enter a valid email address.");
+      setLoading(false);
+      return;
+    }
+
     if (form.password !== form.confirm) {
       toast.error("Passwords do not match.");
       setLoading(false);
@@ -36,12 +50,12 @@ function Signup() {
         setLoading(false);
         return;
       }
-      login({ 
-        user_id: res.data.user_id, 
-        name: form.name, 
-        email: form.email, 
-        phone: form.phone, 
-        role: form.role 
+      login({
+        user_id: res.data.user_id,
+        name: form.name,
+        email: form.email,
+        phone: form.phone,
+        role: form.role
       });
       toast.success("Account created successfully!");
       navigate("/home");
@@ -100,7 +114,7 @@ function Signup() {
                   required
                   placeholder="+91 987..."
                   value={form.phone}
-                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                  onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/\D/g, "").slice(0, 10) })}
                   className={`w-full border rounded-2xl py-3.5 pl-11 pr-4 text-sm font-medium focus:outline-none focus:ring-2 transition-all ${dk ? "bg-gray-800/50 border-gray-700 text-white focus:ring-teal-500/50 placeholder:text-gray-600" : "bg-gray-50 border-gray-200 text-gray-900 focus:ring-teal-500/50 placeholder:text-gray-400"}`}
                 />
               </div>
@@ -181,4 +195,3 @@ function Signup() {
 }
 
 export default Signup;
-

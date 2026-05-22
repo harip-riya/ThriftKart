@@ -1,20 +1,15 @@
 import { useState, useEffect } from "react";
 import AdminLayout from "./AdminLayout";
-import { Users, ShoppingBag, ShieldAlert, TrendingUp, UserCheck, UserMinus } from "lucide-react";
+import {
+  Users, ShoppingBag, ShieldAlert, UserCheck, UserMinus,
+  Clock, Wifi
+} from "lucide-react";
 import API from "../api/api";
 import { motion } from "framer-motion";
-import { Line } from "react-chartjs-2";
 import {
-  Chart as ChartJS,
-  LineElement,
-  PointElement,
-  LinearScale,
-  CategoryScale,
-  Filler,
-  Tooltip,
-} from "chart.js";
-
-ChartJS.register(LineElement, PointElement, LinearScale, CategoryScale, Filler, Tooltip);
+  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
+  ResponsiveContainer, Legend,
+} from "recharts";
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState({
@@ -26,134 +21,162 @@ export default function AdminDashboard() {
   });
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [chartLoading, setChartLoading] = useState(true);
+
+  // 24-hour growth chart
   const [growthData, setGrowthData] = useState({
-    labels: [],
-    users: [],
-    products: [],
+    chartData: [],
     totalUsers: 0,
     totalProducts: 0,
-    userGrowth: "—",
+    soldProducts: 0,
   });
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const [statsRes, logsRes, growthRes] = await Promise.all([
-          API.get("/admin/stats"),
-          API.get("/admin/logs"),
-          API.get("/admin/growth"),
-        ]);
-        setStats(statsRes.data);
-        setLogs(logsRes.data);
+  // Live login stats (no recent logins feed — just counters)
+  const [loginStats, setLoginStats] = useState({
+    total24h: 0,
+    uniqueUsers: 0,
+    peakHour: "—",
+  });
 
-        const g = growthRes.data;
-        const lastU = g.users.at(-1);
-        const firstU = g.users[0];
-        setGrowthData({
-          labels: g.labels,
-          users: g.users,
-          products: g.products,
-          totalUsers: g.users.reduce((a, b) => a + b, 0).toLocaleString(),
-          totalProducts: g.products.reduce((a, b) => a + b, 0).toLocaleString(),
-          userGrowth: firstU
-            ? `+${Math.round(((lastU - firstU) / firstU) * 100)}%`
-            : "—",
-        });
-      } catch (err) {
-        console.error("Error fetching dashboard data", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchData();
-
-    const interval = setInterval(() => {
-      API.get("/admin/logs").then((res) => setLogs(res.data));
-    }, 30000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const statCards = [
-    { label: "Total Users", value: stats.total_users, icon: Users, color: "bg-blue-500", trend: "+12%" },
-    { label: "Active Sellers", value: stats.total_sellers, icon: UserCheck, color: "bg-emerald-500", trend: "+5%" },
-    { label: "Total Products", value: stats.total_products, icon: ShoppingBag, color: "bg-indigo-500", trend: "+18%" },
-    { label: "Reported Sellers", value: stats.total_reported, icon: ShieldAlert, color: "bg-orange-500", trend: "Review needed" },
-    { label: "Banned Sellers", value: stats.total_banned, icon: UserMinus, color: "bg-rose-500", trend: "0.5% of total" },
-  ];
-
-  const chartData = {
-    labels: growthData.labels,
-    datasets: [
-      {
-        label: "New users",
-        data: growthData.users,
-        borderColor: "#0F6E56",
-        backgroundColor: "rgba(15,110,86,0.08)",
-        borderWidth: 2,
-        pointBackgroundColor: "#0F6E56",
-        pointRadius: 4,
-        pointHoverRadius: 6,
-        fill: true,
-        tension: 0.4,
-      },
-      {
-        label: "Products listed",
-        data: growthData.products,
-        borderColor: "#5DCAA5",
-        backgroundColor: "rgba(93,202,165,0.06)",
-        borderWidth: 2,
-        borderDash: [6, 3],
-        pointBackgroundColor: "#5DCAA5",
-        pointRadius: 4,
-        pointHoverRadius: 6,
-        fill: true,
-        tension: 0.4,
-      },
-    ],
+  // ── Fetch all dashboard data ──────────────────────────────────────
+  const fetchAll = async () => {
+    try {
+      const [statsRes, logsRes] = await Promise.all([
+        API.get("/admin/stats"),
+        API.get("/admin/logs"),
+      ]);
+      setStats(statsRes.data);
+      setLogs(logsRes.data);
+    } catch (err) {
+      console.error("Error fetching stats/logs", err);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const chartOptions = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: { display: false },
-      tooltip: {
-        backgroundColor: "#fff",
-        borderColor: "rgba(0,0,0,0.08)",
-        borderWidth: 1,
-        titleColor: "#2C2C2A",
-        bodyColor: "#5F5E5A",
-        padding: 10,
-        callbacks: {
-          label: (ctx) => " " + ctx.dataset.label + ": " + ctx.parsed.y,
-        },
-      },
-    },
-    scales: {
-      x: {
-        grid: { display: false },
-        ticks: { color: "#888780", font: { size: 12 }, autoSkip: false },
-        border: { display: false },
-      },
-      y: {
-        grid: { color: "rgba(0,0,0,0.05)" },
-        ticks: { color: "#888780", font: { size: 12 } },
-        border: { display: false },
-      },
-    },
+  // ── Fetch 24h growth chart (users + products + logins) ───────────
+  const fetchGrowth24h = async () => {
+    setChartLoading(true);
+    try {
+      const [growthRes, loginRes] = await Promise.all([
+        API.get("/admin/growth/24h"),
+        API.get("/admin/logins/live"),
+      ]);
+      const g = growthRes.data;
+      const loginData = loginRes.data;
+
+      // Build hourly login buckets from recent_logins
+      // Backend labels are like "9h", "14h" (no leading zero).
+      // Must parse created_at as UTC (append Z if missing).
+      const loginBuckets = {};
+      (loginData.recent_logins ?? []).forEach((l) => {
+        const normalized = l.created_at.endsWith("Z") || l.created_at.includes("+")
+          ? l.created_at : l.created_at + "Z";
+        const h = new Date(normalized).getUTCHours() + "h"; // "9h", "14h" — matches backend
+        loginBuckets[h] = (loginBuckets[h] ?? 0) + 1;
+      });
+
+      const chartData = g.labels.map((label, i) => ({
+        name: label,
+        users: g.users[i] ?? 0,
+        products: g.products[i] ?? 0,
+        logins: loginBuckets[label] ?? 0,
+      }));
+
+      setGrowthData({
+        chartData,
+        totalUsers: g.users.reduce((a, b) => a + b, 0),
+        totalProducts: g.products.reduce((a, b) => a + b, 0),
+        soldProducts: g.sold_24h ?? 0,
+      });
+    } catch (err) {
+      console.error("Error fetching 24h growth", err);
+    } finally {
+      setChartLoading(false);
+    }
+  };
+
+  // ── Fetch live login stats ────────────────────────────────────────
+  const fetchLoginStats = async () => {
+    try {
+      const res = await API.get("/admin/logins/live");
+      const data = res.data;
+      setLoginStats({
+        total24h: data.total_24h ?? 0,
+        uniqueUsers: data.unique_users ?? 0,
+        peakHour: data.peak_hour ?? "—",
+      });
+    } catch (err) {
+      console.error("Error fetching login stats", err);
+    }
+  };
+
+  useEffect(() => {
+    fetchAll();
+    fetchGrowth24h();
+    fetchLoginStats();
+
+    // Refresh logs every 10s for real-time feel
+    const logsInterval = setInterval(() => {
+      API.get("/admin/logs").then((res) => setLogs(res.data)).catch(() => { });
+    }, 10000);
+
+    // Refresh login stats every 15s
+    const loginInterval = setInterval(fetchLoginStats, 15000);
+
+    // Refresh growth chart every 5 min
+    const growthInterval = setInterval(fetchGrowth24h, 300000);
+
+    return () => {
+      clearInterval(logsInterval);
+      clearInterval(loginInterval);
+      clearInterval(growthInterval);
+    };
+  }, []);
+
+  // ── Stat cards ────────────────────────────────────────────────────
+  const statCards = [
+    { label: "Total Users", value: stats.total_users, icon: Users, color: "bg-blue-500" },
+    { label: "Active Sellers", value: stats.total_sellers, icon: UserCheck, color: "bg-emerald-500" },
+    { label: "Total Products", value: stats.total_products, icon: ShoppingBag, color: "bg-indigo-500" },
+    { label: "Reported Sellers", value: stats.total_reported, icon: ShieldAlert, color: "bg-orange-500" },
+    { label: "Banned Sellers", value: stats.total_banned, icon: UserMinus, color: "bg-rose-500" },
+  ];
+
+  // ── Helpers ───────────────────────────────────────────────────────
+  const CustomTooltip = ({ active, payload, label }) => {
+    if (active && payload && payload.length) {
+      return (
+        <div className="bg-white border border-black/8 rounded-2xl shadow-lg px-4 py-3 text-sm">
+          <p className="font-black text-gray-700 mb-1">{label}</p>
+          {payload.map((p) => (
+            <p key={p.dataKey} style={{ color: p.color }} className="font-semibold">
+              {p.name}: {p.value}
+            </p>
+          ))}
+        </div>
+      );
+    }
+    return null;
   };
 
   const timeAgo = (dateStr) => {
-    const diff = Math.floor((new Date() - new Date(dateStr)) / 1000);
+    // Backend returns datetime.utcnow().isoformat() — no timezone suffix.
+    // Appending "Z" forces the browser to parse it as UTC, not local time.
+    const normalized = dateStr.endsWith("Z") || dateStr.includes("+") ? dateStr : dateStr + "Z";
+    const diff = Math.floor((new Date() - new Date(normalized)) / 1000);
     if (diff < 60) return `${diff}s ago`;
     if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
     if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
     return `${Math.floor(diff / 86400)}d ago`;
   };
 
+  // ── Render ────────────────────────────────────────────────────────
   return (
     <AdminLayout>
       <div className="space-y-10">
+
+        {/* Header */}
         <div className="flex items-center justify-between">
           <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }}>
             <h1 className="text-3xl font-black tracking-tight mb-2">Platform Overview</h1>
@@ -171,7 +194,7 @@ export default function AdminDashboard() {
           </motion.div>
         </div>
 
-        {/* Stat cards */}
+        {/* Stat Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
           {statCards.map((stat, i) => (
             <motion.div
@@ -187,21 +210,8 @@ export default function AdminDashboard() {
               />
               <div className="relative bg-white/40 dark:bg-white/5 backdrop-blur-2xl border border-white/20 dark:border-white/10 p-7 rounded-[2.5rem] shadow-sm overflow-hidden h-full">
                 <div className="flex items-center justify-between mb-6">
-                  <div
-                    className={`${stat.color} w-14 h-14 rounded-2xl flex items-center justify-center text-white shadow-lg group-hover:scale-110 transition-transform duration-300`}
-                  >
+                  <div className={`${stat.color} w-14 h-14 rounded-2xl flex items-center justify-center text-white shadow-lg group-hover:scale-110 transition-transform duration-300`}>
                     <stat.icon size={28} />
-                  </div>
-                  <div className="flex flex-col items-end">
-                    <span className="text-[10px] font-black text-teal-500 uppercase tracking-widest">{stat.trend}</span>
-                    <div className="h-1 w-8 bg-teal-500/20 rounded-full mt-1 overflow-hidden">
-                      <motion.div
-                        initial={{ width: 0 }}
-                        animate={{ width: "100%" }}
-                        transition={{ duration: 1, delay: 0.5 + i * 0.1 }}
-                        className="h-full bg-teal-500"
-                      />
-                    </div>
                   </div>
                 </div>
                 <div>
@@ -218,18 +228,22 @@ export default function AdminDashboard() {
           ))}
         </div>
 
+        {/* Chart + Logs row */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          {/* Growth Analytics */}
+
+          {/* 24h Growth Chart */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.6 }}
             className="lg:col-span-7 bg-white/40 dark:bg-white/5 backdrop-blur-2xl border border-white/20 dark:border-white/10 p-8 rounded-[3rem] flex flex-col relative overflow-hidden"
           >
-            {/* Chart header */}
             <div className="flex items-center justify-between mb-6">
               <div>
-                <p className="text-[10px] text-gray-400 font-black uppercase tracking-widest mb-1">platform growth</p>
+                <p className="text-[10px] text-gray-400 font-black uppercase tracking-widest mb-1 flex items-center gap-2">
+                  <Clock size={10} />
+                  Last 24 hours · hourly
+                </p>
                 <h3 className="font-black text-xl tracking-tight">Growth Analytics</h3>
               </div>
               <div className="flex gap-5 text-xs text-gray-400 font-medium">
@@ -241,20 +255,28 @@ export default function AdminDashboard() {
                   <span className="w-5 border-t-2 border-dashed border-[#5DCAA5] inline-block" />
                   Products listed
                 </span>
+                <span className="flex items-center gap-2">
+                  <span className="w-5 border-t-2 border-dashed border-[#6366f1] inline-block" />
+                  Logins
+                </span>
               </div>
             </div>
 
-            {/* Metric cards */}
-            <div className="grid grid-cols-3 gap-3 mb-6">
+            {/* Metric mini-cards */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
               {[
-                { label: "total users", value: growthData.totalUsers, color: "text-gray-800 dark:text-white" },
-                { label: "total products", value: growthData.totalProducts, color: "text-gray-800 dark:text-white" },
-                { label: "user growth", value: growthData.userGrowth, color: "text-[#0F6E56]" },
+                { label: "new users (24h)", value: growthData.totalUsers, color: "text-gray-800 dark:text-white" },
+                { label: "new products (24h)", value: growthData.totalProducts, color: "text-gray-800 dark:text-white" },
+                { label: "products sold (24h)", value: growthData.soldProducts, color: "text-[#0F6E56]" },
+                { label: "logins (24h)", value: loginStats.total24h, color: "text-indigo-500", live: true },
               ].map((m) => (
                 <div key={m.label} className="bg-black/5 dark:bg-white/5 rounded-2xl p-4">
-                  <p className="text-[10px] text-gray-400 font-black uppercase tracking-widest mb-1">{m.label}</p>
+                  <p className="text-[10px] text-gray-400 font-black uppercase tracking-widest mb-1 flex items-center gap-1">
+                    {m.label}
+                    {m.live && <span className="w-1.5 h-1.5 bg-indigo-400 rounded-full animate-pulse inline-block" />}
+                  </p>
                   <p className={`text-2xl font-black tracking-tight ${m.color}`}>
-                    {loading ? "…" : m.value}
+                    {chartLoading ? "…" : m.value}
                   </p>
                 </div>
               ))}
@@ -262,12 +284,76 @@ export default function AdminDashboard() {
 
             {/* Chart */}
             <div className="relative flex-1 min-h-[200px]">
-              {loading ? (
+              {chartLoading ? (
                 <div className="flex items-center justify-center h-full">
                   <div className="w-8 h-8 border-4 border-teal-500 border-t-transparent rounded-full animate-spin" />
                 </div>
               ) : (
-                <Line data={chartData} options={chartOptions} />
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={growthData.chartData} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
+                    <defs>
+                      <linearGradient id="usersGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#0F6E56" stopOpacity={0.15} />
+                        <stop offset="95%" stopColor="#0F6E56" stopOpacity={0} />
+                      </linearGradient>
+                      <linearGradient id="productsGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#5DCAA5" stopOpacity={0.15} />
+                        <stop offset="95%" stopColor="#5DCAA5" stopOpacity={0} />
+                      </linearGradient>
+                      <linearGradient id="loginsGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#6366f1" stopOpacity={0.15} />
+                        <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,0,0,0.05)" vertical={false} />
+                    <XAxis
+                      dataKey="name"
+                      tick={{ fill: "#888780", fontSize: 11, fontWeight: 600 }}
+                      axisLine={false}
+                      tickLine={false}
+                      interval={2}
+                    />
+                    <YAxis
+                      tick={{ fill: "#888780", fontSize: 11, fontWeight: 600 }}
+                      axisLine={false}
+                      tickLine={false}
+                      allowDecimals={false}
+                    />
+                    <Tooltip content={<CustomTooltip />} />
+                    <Area
+                      type="monotone"
+                      dataKey="users"
+                      name="New users"
+                      stroke="#0F6E56"
+                      strokeWidth={2}
+                      fill="url(#usersGrad)"
+                      dot={{ fill: "#0F6E56", r: 3 }}
+                      activeDot={{ r: 5 }}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="products"
+                      name="Products listed"
+                      stroke="#5DCAA5"
+                      strokeWidth={2}
+                      strokeDasharray="6 3"
+                      fill="url(#productsGrad)"
+                      dot={{ fill: "#5DCAA5", r: 3 }}
+                      activeDot={{ r: 5 }}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="logins"
+                      name="Logins"
+                      stroke="#6366f1"
+                      strokeWidth={2}
+                      strokeDasharray="6 3"
+                      fill="url(#loginsGrad)"
+                      dot={{ fill: "#6366f1", r: 3 }}
+                      activeDot={{ r: 5 }}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
               )}
             </div>
           </motion.div>
@@ -328,6 +414,7 @@ export default function AdminDashboard() {
             <div className="absolute bottom-0 left-0 right-0 h-12 bg-gradient-to-t from-white/40 dark:from-gray-900/40 to-transparent pointer-events-none rounded-b-[3rem]" />
           </motion.div>
         </div>
+
       </div>
     </AdminLayout>
   );

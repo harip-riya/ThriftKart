@@ -1,4 +1,4 @@
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, WebSocket, WebSocketDisconnect, HTTPException
 from database import db
 from pydantic import BaseModel
 from datetime import datetime
@@ -42,7 +42,7 @@ async def websocket_chat(
     await websocket.accept()
     room = get_room_key(sender, receiver, product_id)
     rooms.setdefault(room, {})[sender] = websocket
-    
+
     try:
         while True:
             # Keep the connection alive; messages are sent via REST then broadcast
@@ -62,6 +62,25 @@ class Message(BaseModel):
     text: str
 
 
+class BlockRequest(BaseModel):
+    blocker: str
+    blocked: str
+
+
+class ReportUserRequest(BaseModel):
+    reporter: str
+    reported: str
+    reason: str
+    product_id: str | None = None
+    context: str | None = None  # optional excerpt / note
+
+
+class ClearChatRequest(BaseModel):
+    requester: str
+    other_party: str
+    product_id: str
+
+
 def _serialize(data: dict) -> dict:
     """Make a MongoDB document JSON-safe."""
     if "_id" in data:
@@ -71,8 +90,148 @@ def _serialize(data: dict) -> dict:
     return data
 
 
+# ── Block / Unblock ────────────────────────────────────────────────────────────
+
+@router.post("/block")
+async def block_user(req: BlockRequest):
+    """Block a user. Upserts to avoid duplicates."""
+    existing = await db.blocks.find_one({"blocker": req.blocker, "blocked": req.blocked})
+    if existing:
+        return {"msg": "already blocked"}
+    await db.blocks.insert_one({
+        "blocker": req.blocker,
+        "blocked": req.blocked,
+        "created_at": datetime.utcnow(),
+    })
+    # Push real-time notification so the blocked user's input disables live
+    notif_room = f"notif|{req.blocked}"
+    await broadcast(notif_room, {"type": "blocked_by", "by": req.blocker})
+    return {"msg": "blocked"}
+
+
+@router.delete("/block")
+async def unblock_user(req: BlockRequest):
+    """Unblock a previously blocked user."""
+    await db.blocks.delete_one({"blocker": req.blocker, "blocked": req.blocked})
+    return {"msg": "unblocked"}
+
+
+@router.get("/block/check/{user_a}/{user_b}")
+async def check_block(user_a: str, user_b: str):
+    """
+    Returns block status between two users.
+    blocked_by_me   — user_a has blocked user_b
+    blocked_by_them — user_b has blocked user_a
+    """
+    by_me = await db.blocks.find_one({"blocker": user_a, "blocked": user_b})
+    by_them = await db.blocks.find_one({"blocker": user_b, "blocked": user_a})
+    return {
+        "blocked_by_me": bool(by_me),
+        "blocked_by_them": bool(by_them),
+    }
+
+
+# ── Report User (chat context) ────────────────────────────────────────────────
+
+VALID_REASONS = [
+    "Spam or scam",
+    "Harassment or abuse",
+    "Fake listing",
+    "Inappropriate content",
+    "Other",
+]
+
+
+@router.post("/report-user")
+async def report_user(req: ReportUserRequest):
+    if req.reason not in VALID_REASONS:
+        raise HTTPException(status_code=400, detail="Invalid reason")
+
+    # Avoid duplicate reports for same reporter+reported pair within 24h
+    from datetime import timedelta
+    cutoff = datetime.utcnow() - timedelta(hours=24)
+    recent = await db.user_reports.find_one({
+        "reporter": req.reporter,
+        "reported": req.reported,
+        "created_at": {"$gte": cutoff},
+    })
+    if recent:
+        return {"msg": "already reported recently"}
+
+    doc = {
+        "reporter": req.reporter,
+        "reported": req.reported,
+        "reason": req.reason,
+        "product_id": req.product_id,
+        "context": req.context,
+        "created_at": datetime.utcnow(),
+        "status": "pending",   # pending | reviewed | dismissed
+        "source": "chat",
+    }
+    result = await db.user_reports.insert_one(doc)
+
+    # Log to admin system logs
+    await db.logs.insert_one({
+        "message": f"User '{req.reporter}' reported '{req.reported}' via chat — {req.reason}",
+        "type": "user_report",
+        "created_at": datetime.utcnow(),
+    })
+
+    return {"msg": "reported", "id": str(result.inserted_id)}
+
+
+@router.get("/report-user/admin")
+async def admin_get_user_reports(status: str = "pending"):
+    """Admin endpoint — fetch chat-sourced user reports."""
+    query = {"source": "chat"}
+    if status != "all":
+        query["status"] = status
+    reports = await db.user_reports.find(query).sort("created_at", -1).to_list(200)
+    return [_serialize(r) for r in reports]
+
+
+@router.put("/report-user/{report_id}/status")
+async def update_report_status(report_id: str, status: str):
+    """Admin: mark a report as reviewed or dismissed."""
+    if status not in ("reviewed", "dismissed"):
+        raise HTTPException(status_code=400, detail="Invalid status")
+    await db.user_reports.update_one(
+        {"_id": ObjectId(report_id)},
+        {"$set": {"status": status, "resolved_at": datetime.utcnow()}},
+    )
+    return {"msg": "updated"}
+
+
+# ── Clear Chat ─────────────────────────────────────────────────────────────────
+
+@router.delete("/messages/clear")
+async def clear_chat(req: ClearChatRequest):
+    """
+    Soft-delete: marks messages as cleared_for the requester only.
+    The other party still sees their history.
+    """
+    await db.messages.update_many(
+        {
+            "product_id": req.product_id,
+            "$or": [
+                {"sender": req.requester, "receiver": req.other_party},
+                {"sender": req.other_party, "receiver": req.requester},
+            ],
+        },
+        {"$addToSet": {"cleared_for": req.requester}},
+    )
+    return {"msg": "chat cleared"}
+
+
+# ── Send message (with block check) ───────────────────────────────────────────
+
 @router.post("/messages")
 async def send_message(msg: Message):
+    # Check if receiver has blocked the sender
+    block = await db.blocks.find_one({"blocker": msg.receiver, "blocked": msg.sender})
+    if block:
+        raise HTTPException(status_code=403, detail="You have been blocked by this user")
+
     data = {
         "sender": msg.sender,
         "receiver": msg.receiver,
@@ -80,6 +239,7 @@ async def send_message(msg: Message):
         "text": msg.text,
         "created_at": datetime.utcnow(),
         "read": False,
+        "cleared_for": [],
     }
 
     result = await db.messages.insert_one(data)
@@ -102,6 +262,7 @@ async def send_message(msg: Message):
 async def get_messages(user1: str, user2: str, product_id: str):
     messages = await db.messages.find({
         "product_id": product_id,
+        "cleared_for": {"$ne": user1},   # exclude messages cleared by the requester
         "$or": [
             {"sender": user1, "receiver": user2},
             {"sender": user2, "receiver": user1},

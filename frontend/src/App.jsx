@@ -21,6 +21,7 @@ import Wishlist from "./pages/Wishlist";
 import Orders from "./pages/Orders";
 import MyListings from "./pages/MyListings";
 import Offers from "./pages/Offers";
+import Notifications from "./pages/Notifications";
 
 // Admin Module
 import AdminLogin from "./admin/AdminLogin";
@@ -32,7 +33,7 @@ import AdminReports from "./admin/AdminReports";
 function App() {
   const { darkMode } = useAuth();
   return (
-    <div className={`min-h-screen font-sans transition-colors duration-500 ${darkMode ? "bg-mesh text-white" : "bg-mesh-light text-gray-900"}`}>
+    <div className={`min-h-screen font-sans transition-colors duration-500 ${darkMode ? "bg-mesh bg-gray-950 text-white" : "bg-mesh-light bg-gray-50 text-gray-900"}`}>
       <Toaster
         position="top-center"
         reverseOrder={false}
@@ -76,7 +77,8 @@ function App() {
           <Route path="/orders" element={<Orders />} />
           <Route path="/my-listings" element={<MyListings />} />
           <Route path="/offers" element={<Offers />} />
-          
+          <Route path="/notifications" element={<Notifications />} />
+
           {/* Admin Routes */}
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="/admin" element={<AdminDashboard />} />

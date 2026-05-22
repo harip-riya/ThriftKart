@@ -25,6 +25,7 @@ const floatingCards = [
 
 function CameraModal({ onClose, dark, onImageUpload, isScanning }) {
   const fileInputRef = useRef(null);
+  const cameraInputRef = useRef(null);
 
   const handleFileChange = (e) => {
     if (e.target.files && e.target.files[0]) {
@@ -65,10 +66,11 @@ function CameraModal({ onClose, dark, onImageUpload, isScanning }) {
             <span className="text-2xl group-hover:scale-110 group-hover:-rotate-12 transition-transform duration-300">🖼️</span>
             Upload from Gallery
           </button>
-          <button disabled={isScanning} className={`w-full flex items-center gap-4 px-5 py-4 rounded-2xl border transition-all duration-300 text-sm font-semibold group ${dark ? "border-gray-600/50 text-gray-200 hover:border-teal-400/50 hover:bg-teal-900/20 hover:shadow-[0_0_15px_rgba(20,184,166,0.15)]" : "border-gray-200 text-gray-700 hover:border-teal-400/50 hover:bg-teal-50 hover:shadow-lg hover:shadow-teal-100/50"}`}>
+          <button onClick={() => cameraInputRef.current?.click()} disabled={isScanning} className={`w-full flex items-center gap-4 px-5 py-4 rounded-2xl border transition-all duration-300 text-sm font-semibold group ${dark ? "border-gray-600/50 text-gray-200 hover:border-teal-400/50 hover:bg-teal-900/20 hover:shadow-[0_0_15px_rgba(20,184,166,0.15)]" : "border-gray-200 text-gray-700 hover:border-teal-400/50 hover:bg-teal-50 hover:shadow-lg hover:shadow-teal-100/50"}`}>
             <span className="text-2xl group-hover:scale-110 group-hover:rotate-12 transition-transform duration-300">📸</span>
             Take a Photo
           </button>
+          <input type="file" accept="image/*" capture="environment" ref={cameraInputRef} onChange={handleFileChange} className="hidden" />
         </div>
         <button onClick={onClose} disabled={isScanning} className="mt-6 w-full text-sm font-medium text-gray-400 hover:text-gray-600 transition-colors">Cancel</button>
       </motion.div>
@@ -211,10 +213,10 @@ export default function Home() {
           <button
             onClick={() => setActiveCategory("All")}
             className={`shrink-0 w-32 h-36 rounded-[24px] flex flex-col items-center justify-center gap-3 transition-all duration-300 snap-center relative overflow-hidden group ${activeCategory === "All"
-                ? "bg-gradient-to-br from-indigo-500 to-teal-400 text-white shadow-lg shadow-teal-500/30 scale-105 border-0"
-                : dk
-                  ? "bg-gray-800/80 border border-gray-700 text-gray-300 hover:bg-gray-750 hover:border-teal-500/50 hover:shadow-[0_0_20px_rgba(20,184,166,0.15)]"
-                  : "bg-white border border-gray-100 text-gray-600 hover:border-teal-400 hover:shadow-xl hover:shadow-teal-100/50"
+              ? "bg-gradient-to-br from-indigo-500 to-teal-400 text-white shadow-lg shadow-teal-500/30 scale-105 border-0"
+              : dk
+                ? "bg-gray-800/80 border border-gray-700 text-gray-300 hover:bg-gray-750 hover:border-teal-500/50 hover:shadow-[0_0_20px_rgba(20,184,166,0.15)]"
+                : "bg-white border border-gray-100 text-gray-600 hover:border-teal-400 hover:shadow-xl hover:shadow-teal-100/50"
               }`}
           >
             {activeCategory === "All" && <div className="absolute inset-0 bg-white/20 mix-blend-overlay"></div>}
@@ -233,10 +235,10 @@ export default function Home() {
               key={c.label}
               onClick={() => setActiveCategory(c.label)}
               className={`shrink-0 w-32 h-36 rounded-[24px] flex flex-col items-center justify-center gap-3 transition-all duration-300 snap-center relative overflow-hidden group ${activeCategory === c.label
-                  ? "bg-gradient-to-br from-indigo-500 to-teal-400 text-white shadow-lg shadow-teal-500/30 scale-105 border-0"
-                  : dk
-                    ? "bg-gray-800/80 border border-gray-700 text-gray-300 hover:bg-gray-750 hover:border-teal-500/50 hover:shadow-[0_0_20px_rgba(20,184,166,0.15)]"
-                    : "bg-white border border-gray-100 text-gray-600 hover:border-teal-400 hover:shadow-xl hover:shadow-teal-100/50"
+                ? "bg-gradient-to-br from-indigo-500 to-teal-400 text-white shadow-lg shadow-teal-500/30 scale-105 border-0"
+                : dk
+                  ? "bg-gray-800/80 border border-gray-700 text-gray-300 hover:bg-gray-750 hover:border-teal-500/50 hover:shadow-[0_0_20px_rgba(20,184,166,0.15)]"
+                  : "bg-white border border-gray-100 text-gray-600 hover:border-teal-400 hover:shadow-xl hover:shadow-teal-100/50"
                 }`}
             >
               {activeCategory === c.label && <div className="absolute inset-0 bg-white/20 mix-blend-overlay"></div>}
@@ -303,7 +305,7 @@ export default function Home() {
               >
                 <div className="h-60 relative overflow-hidden bg-gradient-to-br from-gray-50 to-gray-200 dark:from-gray-800 dark:to-gray-700">
                   {product.image_url ? (
-                    <img src={`http://127.0.0.1:8000${product.image_url}`} alt={product.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                    <img src={`${import.meta.env.VITE_API_URL || "http://127.0.0.1:8000"}${product.image_url}`} alt={product.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-7xl transition-transform duration-700 group-hover:scale-110 opacity-80">{product.img || "📦"}</div>
                   )}
@@ -313,8 +315,8 @@ export default function Home() {
                   {/* Condition Badge */}
                   <div className="absolute top-4 left-4 z-20">
                     <span className={`text-[11px] font-bold tracking-wider uppercase px-3 py-1.5 rounded-full backdrop-blur-md shadow-sm border ${product.condition === 'Like New' ? 'bg-emerald-500/90 text-white border-emerald-400/50' :
-                        product.condition === 'Good' ? 'bg-blue-500/90 text-white border-blue-400/50' :
-                          'bg-white/90 text-gray-800 border-white/50 dark:bg-gray-900/90 dark:text-gray-200 dark:border-gray-700/50'
+                      product.condition === 'Good' ? 'bg-blue-500/90 text-white border-blue-400/50' :
+                        'bg-white/90 text-gray-800 border-white/50 dark:bg-gray-900/90 dark:text-gray-200 dark:border-gray-700/50'
                       }`}>
                       {product.condition}
                     </span>
@@ -372,8 +374,10 @@ export default function Home() {
                 initial={{ opacity: 0, x: 20 }}
                 animate={{ opacity: 1, x: 0 }}
               >
-                <div className="h-28 bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center text-4xl">
-                  {product.img}
+                <div className="h-28 bg-gradient-to-br from-gray-100 to-gray-200 overflow-hidden flex items-center justify-center text-4xl">
+                  {product.image_url
+                    ? <img src={`${import.meta.env.VITE_API_URL || "http://127.0.0.1:8000"}${product.image_url}`} alt={product.title} className="w-full h-full object-cover" />
+                    : product.img || "📦"}
                 </div>
                 <div className="p-3">
                   <p className={`text-xs font-semibold truncate ${dk ? "text-white" : "text-gray-800"}`}>{product.title}</p>

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import Navbar from "../components/Navbar";
 import { useAuth } from "../context/AuthContext";
@@ -155,10 +155,10 @@ function SellerOrderCard({ order }) {
           key={field}
           onClick={() => toggle(field, checked)}
           className={`flex items-center gap-3 px-4 py-3 rounded-xl border cursor-pointer transition select-none ${locked
-              ? "opacity-60 cursor-not-allowed bg-gray-50 border-gray-100"
-              : checked
-                ? `bg-${accent}-50 border-${accent}-200`
-                : `bg-gray-50 border-gray-200 hover:border-${accent}-200`
+            ? "opacity-60 cursor-not-allowed bg-gray-50 border-gray-100"
+            : checked
+              ? `bg-${accent}-50 border-${accent}-200`
+              : `bg-gray-50 border-gray-200 hover:border-${accent}-200`
             }`}
         >
           <div
@@ -218,8 +218,8 @@ function BuyerOrderCard({ order, reviewingId, setReviewingId }) {
         <label
           onClick={!order.order_received && !marking ? handleReceived : undefined}
           className={`flex items-center gap-3 px-4 py-3 rounded-xl border cursor-pointer transition select-none ${order.order_received
-              ? "bg-emerald-50 border-emerald-200"
-              : "bg-blue-50 border-blue-200 hover:border-emerald-300"
+            ? "bg-emerald-50 border-emerald-200"
+            : "bg-blue-50 border-blue-200 hover:border-emerald-300"
             } ${order.order_received || marking ? "cursor-default" : ""}`}
         >
           <div
@@ -292,8 +292,12 @@ function BuyerOrderCard({ order, reviewingId, setReviewingId }) {
 /* ── Main Orders page ── */
 export default function Orders() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, myPurchases, mySales } = useAuth();
-  const [tab, setTab] = useState("buying");
+
+  // If navigated from a notification, honour the requested tab
+  const initialTab = location.state?.tab === "selling" ? "selling" : "buying";
+  const [tab, setTab] = useState(initialTab);
   const [reviewingId, setReviewingId] = useState(null);
 
   // Fix: navigate inside useEffect, not during render
@@ -321,8 +325,8 @@ export default function Orders() {
               key={id}
               onClick={() => setTab(id)}
               className={`px-5 py-2 rounded-xl text-sm font-semibold transition ${tab === id
-                  ? "bg-teal-500 text-white"
-                  : "bg-white border border-gray-200 text-gray-600 hover:bg-gray-50"
+                ? "bg-teal-500 text-white"
+                : "bg-white border border-gray-200 text-gray-600 hover:bg-gray-50"
                 }`}
             >
               {label}
@@ -392,6 +396,13 @@ export default function Orders() {
                 <p className="text-xs text-gray-300 mb-2">
                   #{order._id.slice(-10).toUpperCase()}
                 </p>
+
+                <button
+                  onClick={() => navigate(`/product/${order.product_id}`)}
+                  className="text-xs text-indigo-500 border border-indigo-100 px-3 py-1.5 rounded-lg hover:bg-indigo-50 transition mb-3"
+                >
+                  🔗 View Product
+                </button>
 
                 {tab === "selling" && <SellerOrderCard order={order} />}
                 {tab === "buying" && (

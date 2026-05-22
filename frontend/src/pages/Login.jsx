@@ -59,11 +59,11 @@ function Login() {
 
         <form onSubmit={handleLogin} className="space-y-6">
           <div>
-            <label className={`block text-[10px] font-black uppercase tracking-[0.2em] mb-2 ml-1 ${dk ? "text-gray-400" : "text-gray-500"}`}>Email or Username</label>
+            <label className={`block text-[10px] font-black uppercase tracking-[0.2em] mb-2 ml-1 ${dk ? "text-gray-400" : "text-gray-500"}`}>Email Address</label>
             <div className="relative group">
               <Mail className={`absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${dk ? "text-gray-500 group-focus-within:text-teal-400" : "text-gray-400 group-focus-within:text-teal-500"}`} size={20} />
               <input
-                type="text"
+                type="email"
                 required
                 placeholder="Enter your email"
                 value={form.email}

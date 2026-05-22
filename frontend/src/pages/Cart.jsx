@@ -37,8 +37,8 @@ export default function Cart() {
                   transition={{ duration: 0.3 }}
                   className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex items-center gap-4"
                 >
-                  <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center text-3xl shrink-0">
-                    {item.img}
+                  <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-gray-100 to-gray-200 overflow-hidden shrink-0 flex items-center justify-center">
+                    {item.image_url ? (<img src={`http://127.0.0.1:8000${item.image_url}`} alt={item.title} className="w-full h-full object-cover" onError={(e) => { e.target.style.display = "none"; }} />) : (<span className="text-2xl text-gray-300">🖼️</span>)}
                   </div>
                   <div className="flex-1">
                     <h3 className="font-semibold text-gray-800 text-sm">{item.title}</h3>

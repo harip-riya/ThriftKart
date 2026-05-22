@@ -37,11 +37,15 @@ export default function Profile() {
 
   const handleReport = async () => {
     if (!currentUser) { navigate("/login"); return; }
-    if (!window.confirm(`Report ${profileUser?.name} as untrustworthy?`)) return; // FIX: was `profileprofileUser`
+    if (!window.confirm(`Report ${profileUser?.name} as untrustworthy?`)) return;
 
     try {
-      const res = await API.post("/admin/report-seller", { seller_id: viewEmail });
-      toast.success(res.data.msg);
+      // Look up seller's MongoDB _id, then call the correct report endpoint
+      const userRes = await API.get(`/admin/users`);
+      const seller = userRes.data.find(u => u.email === viewEmail);
+      if (!seller) { toast.error("Seller not found."); return; }
+      const res = await API.post(`/admin/users/${seller._id}/report`);
+      toast.success(res.data.msg || "Reported successfully");
       const updated = await API.get(`/users/${viewEmail}`);
       setProfileUser(updated.data);
     } catch {
@@ -80,7 +84,7 @@ export default function Profile() {
             <div className={`w-24 h-24 sm:w-32 sm:h-32 shrink-0 rounded-full border-4 shadow-lg flex items-center justify-center text-4xl font-bold overflow-hidden relative z-10 ${dk ? "bg-gray-700 border-gray-600 text-teal-400" : "bg-teal-50 border-white text-teal-600"}`}>
               {profileUser?.avatar_url ? (
                 // FIX: was `user.avatar_url`
-                <img src={`http://127.0.0.1:8000${profileUser.avatar_url}`} alt="Avatar" className="w-full h-full object-cover" />
+                <img src={`${import.meta.env.VITE_API_URL || "http://127.0.0.1:8000"}${profileUser.avatar_url}`} alt="Avatar" className="w-full h-full object-cover" />
               ) : (
                 profileUser?.name?.[0]?.toUpperCase() || "U"
               )}
@@ -110,7 +114,7 @@ export default function Profile() {
                 <span className="flex items-center gap-1">✉️ {profileUser?.email}</span>
                 {/* FIX: was `user.location` */}
                 {profileUser?.location && <span className="flex items-center gap-1">📍 {profileUser.location}</span>}
-                <span className="flex items-center gap-1">🕒 Joined 2025</span>
+                <span className="flex items-center gap-1">🕒 Joined {profileUser?.created_at ? new Date(profileUser.created_at).getFullYear() : "2025"}</span>
               </div>
 
               {/* FIX: was `user.bio` */}
@@ -186,7 +190,7 @@ export default function Profile() {
                       >
                         <div className={`h-40 flex items-center justify-center text-5xl overflow-hidden ${dk ? "bg-gray-700/50" : "bg-gradient-to-br from-gray-100 to-gray-200"}`}>
                           {item.image_url ? (
-                            <img src={`http://127.0.0.1:8000${item.image_url}`} className="w-full h-full object-cover" />
+                            <img src={`${import.meta.env.VITE_API_URL || "http://127.0.0.1:8000"}${item.image_url}`} className="w-full h-full object-cover" />
                           ) : "📦"}
                         </div>
                         <div className="p-4">

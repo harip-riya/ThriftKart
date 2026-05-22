@@ -4,6 +4,19 @@ A full-stack peer-to-peer marketplace for buying and selling second-hand electro
 
 ---
 
+## Table of Contents
+
+- [Features](#features)
+- [Tech Stack](#tech-stack)
+- [Project Structure](#project-structure)
+- [Getting Started](#getting-started)
+- [Environment Variables](#environment-variables)
+- [Running the App](#running-the-app)
+- [API Overview](#api-overview)
+- [Notes](#notes)
+
+---
+
 ## Features
 
 ### Buyers
@@ -48,7 +61,7 @@ A full-stack peer-to-peer marketplace for buying and selling second-hand electro
 | `pymongo` / `bson` | MongoDB ObjectId handling |
 | `python-multipart` | File/form upload support |
 | `httpx` | Async HTTP client (Gemini API calls) |
-| `google-generativeai` / Gemini REST | GST bill vision analysis |
+| `google-generativeai` | GST bill vision analysis via Gemini |
 | `python-dotenv` | Environment variable management |
 
 ### Frontend
@@ -61,6 +74,7 @@ A full-stack peer-to-peer marketplace for buying and selling second-hand electro
 | Axios (`api.js`) | HTTP client for API calls |
 | React Hot Toast | Toast notifications |
 | Tailwind CSS | Styling |
+| `react-chartjs-2` | Admin dashboard charts |
 
 ### Database
 - **MongoDB** — users, products, orders, messages, notifications, reviews, logs
@@ -72,48 +86,73 @@ A full-stack peer-to-peer marketplace for buying and selling second-hand electro
 ```
 thriftkart/
 ├── backend/
-│   ├── main.py               # FastAPI app entry point
-│   ├── auth.py               # Login / signup
-│   ├── products.py           # Product CRUD + GST bill upload
-│   ├── admin.py              # Admin routes (stats, moderation, flags)
-│   ├── bill_verification.py  # Gemini Vision + condition rules
-│   ├── condition_rules.py    # Age-based condition validation logic
+│   ├── main.py                   # FastAPI app entry point
+│   ├── auth.py                   # Login / signup
+│   ├── products.py               # Product CRUD + GST bill upload
+│   ├── admin.py                  # Admin routes (stats, moderation, flags)
+│   ├── bill_verification.py      # Gemini Vision + condition rules
+│   ├── condition_rules.py        # Age-based condition validation logic
 │   ├── cart.py
 │   ├── wishlist.py
 │   ├── orders.py
-│   ├── chat.py               # WebSocket chat
+│   ├── offers.py
+│   ├── chat.py                   # WebSocket chat
 │   ├── users.py
 │   ├── reviews.py
-│   ├── database.py           # MongoDB connection
-│   └── uploads/              # Saved product images and GST bills
+│   ├── notifications_helper.py   # Notification utilities
+│   ├── database.py               # MongoDB connection
+│   ├── seed_db.py                # Database seeding script
+│   ├── seed_data/                # Seed data files
+│   ├── uploads/                  # Saved product images and GST bills
+│   ├── .env
+│   └── .env.example
 │
 └── frontend/
-    └── src/
-        ├── pages/
-        │   ├── Home.jsx
-        │   ├── Sell.jsx
-        │   ├── ProductDetail.jsx
-        │   ├── MyListings.jsx
-        │   ├── Orders.jsx
-        │   ├── Wishlist.jsx
-        │   ├── Offers.jsx
-        │   ├── Checkout.jsx
-        │   ├── Payment.jsx
-        │   ├── Chat.jsx
-        │   ├── Inbox.jsx
-        │   ├── Profile.jsx
-        │   ├── Settings.jsx
-        │   ├── Login.jsx
-        │   ├── Signup.jsx
-        │   ├── Splash.jsx
-        │   ├── Help.jsx
-        │   └── Admin.jsx
-        ├── components/
-        │   └── Navbar.jsx
-        ├── context/
-        │   └── AuthContext.jsx
-        └── api/
-            └── api.js
+    ├── public/
+    ├── src/
+    │   ├── admin/
+    │   │   ├── AdminDashboard.jsx
+    │   │   ├── AdminLayout.jsx
+    │   │   ├── AdminLogin.jsx
+    │   │   ├── AdminProducts.jsx
+    │   │   ├── AdminReports.jsx
+    │   │   └── AdminUsers.jsx
+    │   ├── api/
+    │   │   └── api.js
+    │   ├── assets/
+    │   │   └── hero.png
+    │   ├── components/
+    │   │   └── Navbar.jsx
+    │   ├── context/
+    │   │   └── AuthContext.jsx
+    │   ├── pages/
+    │   │   ├── Home.jsx
+    │   │   ├── Sell.jsx
+    │   │   ├── ProductDetail.jsx
+    │   │   ├── MyListings.jsx
+    │   │   ├── Orders.jsx
+    │   │   ├── Wishlist.jsx
+    │   │   ├── Offers.jsx
+    │   │   ├── Checkout.jsx
+    │   │   ├── Payment.jsx
+    │   │   ├── Chat.jsx
+    │   │   ├── Inbox.jsx
+    │   │   ├── Profile.jsx
+    │   │   ├── Settings.jsx
+    │   │   ├── Login.jsx
+    │   │   ├── Signup.jsx
+    │   │   ├── Splash.jsx
+    │   │   └── Help.jsx
+    │   ├── App.jsx
+    │   ├── App.css
+    │   ├── main.jsx
+    │   └── index.css
+    ├── index.html
+    ├── package.json
+    ├── vite.config.js
+    ├── tailwind.config.js
+    ├── postcss.config.js
+    └── eslint.config.js
 ```
 
 ---
@@ -130,14 +169,20 @@ thriftkart/
 
 ```bash
 cd backend
-pip install fastapi uvicorn motor pymongo python-multipart httpx python-dotenv
+pip install -r requirements.txt
 ```
 
-Create a `.env` file:
+Create a `.env` file in `backend/` (see `.env.example`):
 
 ```env
 GEMINI_API_KEY=your_gemini_api_key_here
 MONGO_URI=mongodb://localhost:27017
+```
+
+Optionally seed the database:
+
+```bash
+python seed_db.py
 ```
 
 Run the server:
@@ -158,11 +203,15 @@ npm run dev
 
 The app will be available at `http://localhost:5173`.
 
-Create a `.env` file in the frontend root if you need to override the API base URL:
+---
 
-```env
-VITE_API_URL=http://127.0.0.1:8000
-```
+## Environment Variables
+
+| Variable | Where | Description |
+|---|---|---|
+| `GEMINI_API_KEY` | `backend/.env` | Google Gemini Vision API key for GST bill verification |
+| `MONGO_URI` | `backend/.env` | MongoDB connection string |
+| `VITE_API_URL` | `frontend/.env` (optional) | Backend base URL (default: `http://127.0.0.1:8000`) |
 
 ### Admin Account
 
@@ -174,16 +223,6 @@ Password: admin123
 ```
 
 > **Change this password before deploying to production.**
-
----
-
-## Environment Variables
-
-| Variable | Where | Description |
-|---|---|---|
-| `GEMINI_API_KEY` | backend `.env` | Google Gemini Vision API key |
-| `MONGO_URI` | backend `.env` | MongoDB connection string |
-| `VITE_API_URL` | frontend `.env` | Backend base URL (default: `http://127.0.0.1:8000`) |
 
 ---
 

@@ -1,0 +1,25 @@
+# ============================================================
+#  ThriftKart — Backend Python Dependencies
+#  Install with: pip install -r requirements.txt
+#  Python 3.10+ required
+# ============================================================
+
+# --- Core Framework ---
+fastapi
+uvicorn[standard]
+
+# --- Database ---
+motor
+pymongo
+
+# --- File Uploads ---
+python-multipart
+
+# --- HTTP Client (Gemini API calls) ---
+httpx
+
+# --- AI / Gemini Vision ---
+google-generativeai
+
+# --- Environment Variables ---
+python-dotenv
